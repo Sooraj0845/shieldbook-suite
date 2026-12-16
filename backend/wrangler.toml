@@ -1,0 +1,11 @@
+name = "shieldbook-api"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-12-01"
+
+# Create D1 database via:
+#   npx wrangler d1 create shieldbook-db
+#   npx wrangler d1 execute shieldbook-db --file=./schema.sql
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "shieldbook-db"
+# database_id = "<YOUR_D1_DATABASE_ID>"

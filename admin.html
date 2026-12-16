@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard, QR Standee &amp; Prospect Generator — ShieldBook</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" id="brand-home" href="index.html">
+      <span class="brand-mark">S</span>
+      <span id="top-biz-name">ShieldBook</span>
+    </a>
+    <nav class="nav-links" id="nav-links">
+      <a class="nav-pill" data-page="index.html" href="index.html">Overview</a>
+      <a class="nav-pill" data-page="review.html" href="review.html">1. Review Shield</a>
+      <a class="nav-pill" data-page="book.html" href="book.html">2. Slot + UPI Book</a>
+      <a class="nav-pill active" data-page="admin.html" href="admin.html">Owner Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;" class="no-print">
+      <div>
+        <h1 id="dash-biz" style="margin-bottom:2px;">Owner Command Dashboard</h1>
+        <div class="muted" id="dash-meta"></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span class="badge-mode" id="mode-badge">SANDBOX DEMO</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-refresh">Refresh Data</button>
+      </div>
+    </div>
+
+    <!-- Live KPIs -->
+    <section class="grid-4 no-print" style="margin-bottom:20px;">
+      <div class="metric-card">
+        <div class="mono muted" style="font-size:0.74rem;">GOOGLE REVIEW REDIRECTS</div>
+        <div class="metric-val" id="kpi-pos">0</div>
+        <div class="muted" style="font-size:0.8rem;">4★ &amp; 5★ happy scans</div>
+      </div>
+      <div class="metric-card">
+        <div class="mono muted" style="font-size:0.74rem;">NEGATIVE REVIEWS CAUGHT</div>
+        <div class="metric-val" style="color:var(--crimson);" id="kpi-neg">0</div>
+        <div class="muted" style="font-size:0.8rem;">1–3★ routed privately</div>
+      </div>
+      <div class="metric-card">
+        <div class="mono muted" style="font-size:0.74rem;">ACTIVE BOOKINGS</div>
+        <div class="metric-val" id="kpi-book">0</div>
+        <div class="muted" style="font-size:0.8rem;">Double-booking locked</div>
+      </div>
+      <div class="metric-card">
+        <div class="mono muted" style="font-size:0.74rem;">UPI ADVANCE BOOKED</div>
+        <div class="metric-val" style="color:var(--emerald);" id="kpi-rev">₹0</div>
+        <div class="muted" style="font-size:0.8rem;">Verified + submitted</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs no-print" id="admin-tabs">
+      <button type="button" class="tab-btn active" data-tab="reviews">1. Escalations &amp; Reviews</button>
+      <button type="button" class="tab-btn" data-tab="bookings">2. Slot Bookings &amp; UPI</button>
+      <button type="button" class="tab-btn" data-tab="standee">3. Printable QR Counter Standee</button>
+      <button type="button" class="tab-btn" data-tab="prospect">4. 15-Sec Prospect Pitch Generator</button>
+    </div>
+
+    <!-- Tab 1: Reviews & Escalations -->
+    <section id="tab-reviews" class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0;">Private Complaints &amp; Review Shield Log</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-export-reviews">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID &amp; Time</th>
+              <th>Rating</th>
+              <th>Customer</th>
+              <th>Message / Tags</th>
+              <th>Route &amp; Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="reviews-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: Bookings & UPI -->
+    <section id="tab-bookings" class="card hidden no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0;">Slot Bookings &amp; UPI Advance Ledger</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-export-bookings">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Booking ID</th>
+              <th>Slot</th>
+              <th>Client</th>
+              <th>Package &amp; Fee</th>
+              <th>UPI Status / UTR</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Printable Counter QR Standee -->
+    <section id="tab-standee" class="hidden">
+      <div class="grid-2">
+        <div class="card no-print">
+          <h2>Counter QR Tent Card Studio</h2>
+          <p class="muted">
+            Every business you onboard gets an instant branded A5 counter QR standee. Print or screenshot it right into your WhatsApp pitch!
+          </p>
+          <div class="form-group">
+            <label class="field-label" for="standee-target">QR Destination Mode</label>
+            <select id="standee-target">
+              <option value="review">Module 1: Smart QR Review Shield (Counter Rate Card)</option>
+              <option value="book">Module 2: Instant Slot Booking + UPI Advance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="standee-headline">Card Headline</label>
+            <input id="standee-headline" type="text" value="Loved our service? Scan &amp; Rate Us!">
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="btn-print-standee">Print / Save PDF Standee</button>
+        </div>
+
+        <div class="standee-sheet print-only-target" id="standee-preview">
+          <div class="mono" style="font-size:0.75rem; color:#047857; font-weight:700; letter-spacing:0.08em;">SCAN WITH ANY PHONE CAMERA</div>
+          <h2 id="st-biz" style="margin:8px 0 2px; font-size:1.65rem;"></h2>
+          <div id="st-city" style="font-size:0.9rem; color:#4b5c58; margin-bottom:12px;"></div>
+          <p id="st-head" style="font-weight:700; font-size:1.05rem; margin:0 0 14px;"></p>
+          <div class="qr-box" id="standee-qr-box" style="margin-bottom:14px;"></div>
+          <div style="font-size:0.84rem; color:#374151;">
+            Takes 10 seconds • Direct feedback &amp; priority support
+          </div>
+          <div class="mono" id="st-url" style="font-size:0.7rem; color:#6b7280; word-break:break-all; margin-top:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 15-Second Prospect Pitch Generator -->
+    <section id="tab-prospect" class="card hidden no-print">
+      <h2>15-Second Prospect Customizer &amp; Zero-Call Pitch Builder</h2>
+      <p class="muted" style="margin-top:0;">
+        Enter any Indian clinic, salon, photographer, banquet, or coaching prospect below to create their live custom-branded Review Shield + Booking URLs + ready Hinglish WhatsApp/IG pitch.
+      </p>
+
+      <form id="prospect-form" class="grid-2" style="margin-bottom:18px;">
+        <div>
+          <div class="form-group">
+            <label class="field-label" for="pr-biz">Prospect Business Name</label>
+            <input id="pr-biz" type="text" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pr-niche">Industry Niche</label>
+            <select id="pr-niche">
+              <option value="clinic">Dental &amp; Skin Clinic</option>
+              <option value="salon">Salon &amp; Bridal Studio</option>
+              <option value="photographer">Wedding Photographer</option>
+              <option value="banquet">Banquet &amp; Wedding Hall</option>
+              <option value="coaching">Coaching &amp; Gym</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pr-city">City</label>
+            <input id="pr-city" type="text" required>
+          </div>
+        </div>
+        <div>
+          <div class="form-group">
+            <label class="field-label" for="pr-wa">Client WhatsApp Number (with 91)</label>
+            <input id="pr-wa" type="text" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pr-upi">Client UPI ID (for live UPI QR demo)</label>
+            <input id="pr-upi" type="text" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pr-gmap">Client Google Maps Review URL</label>
+            <input id="pr-gmap" type="url" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pr-api">Optional Cloud Backend URL (<span class="mono">Code.gs</span> Web App or Worker URL)</label>
+            <input id="pr-api" type="url" placeholder="Leave blank for instant sandbox demo">
+          </div>
+        </div>
+        <div style="grid-column:1/-1;">
+          <button type="submit" class="btn btn-primary btn-block">Apply Branding &amp; Generate Live Pitch Links</button>
+        </div>
+      </form>
+
+      <div class="grid-2">
+        <div class="metric-card">
+          <div class="mono muted" style="font-size:0.75rem;">CUSTOM LIVE LINKS FOR THIS PROSPECT</div>
+          <div style="margin:10px 0;">
+            <div style="font-size:0.82rem; font-weight:700;">Review Shield Link:</div>
+            <input id="out-review-url" type="text" readonly style="margin-top:4px; font-size:0.8rem;">
+          </div>
+          <div style="margin:10px 0;">
+            <div style="font-size:0.82rem; font-weight:700;">Slot + UPI Booking Link:</div>
+            <input id="out-book-url" type="text" readonly style="margin-top:4px; font-size:0.8rem;">
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-copy-links">Copy Both Live Links</button>
+        </div>
+
+        <div class="metric-card">
+          <div class="mono muted" style="font-size:0.75rem;">ZERO-CALL HINGLISH WHATSAPP / IG PITCH (MSG #1 &amp; #2)</div>
+          <textarea id="out-pitch" rows="6" style="margin-top:8px; font-size:0.84rem;"></textarea>
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-copy-pitch">Copy Pitch</button>
+            <a class="btn btn-wa btn-sm" id="btn-send-pitch-wa" target="_blank" rel="noopener">Open in WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="assets/qr.js"></script>
+  <script src="assets/store.js"></script>
+  <script>
+    (function () {
+      var tenant = ShieldStore.getTenant();
+      var latestData = { reviews: [], bookings: [] };
+
+      function syncHeaderAndLinks() {
+        var qs = ShieldStore.buildQueryString(tenant);
+        document.querySelectorAll('#nav-links a[data-page], #brand-home').forEach(function (a) {
+          var base = a.getAttribute('data-page') || a.getAttribute('href').split('?')[0];
+          a.href = base + qs;
+        });
+        document.getElementById('top-biz-name').textContent = tenant.businessName;
+        document.getElementById('dash-biz').textContent = tenant.businessName + ' — Owner Dashboard';
+        document.getElementById('dash-meta').textContent = tenant.city + ' • UPI: ' + tenant.upiId + ' • WA: +' + tenant.ownerWa;
+
+        var badge = document.getElementById('mode-badge');
+        if (tenant.apiUrl) {
+          badge.textContent = 'LIVE CLOUD DB';
+          badge.classList.add('cloud');
+        } else {
+          badge.textContent = 'SANDBOX DEMO';
+          badge.classList.remove('cloud');
+        }
+      }
+
+      function renderStandee() {
+        var target = document.getElementById('standee-target').value;
+        var headline = document.getElementById('standee-headline').value.trim();
+        var baseUrl = window.location.href.split('?')[0].replace(/admin\.html$/i, '');
+        var destUrl = baseUrl + (target === 'book' ? 'book.html' : 'review.html') + ShieldStore.buildQueryString(tenant);
+
+        document.getElementById('st-biz').textContent = tenant.businessName;
+        document.getElementById('st-city').textContent = tenant.city;
+        document.getElementById('st-head').textContent = headline || 'Scan to continue';
+        document.getElementById('st-url').textContent = destUrl;
+        ShieldQR.renderQrSvg(document.getElementById('standee-qr-box'), destUrl, 5);
+      }
+
+      function populateProspectOutputs() {
+        document.getElementById('pr-biz').value = tenant.businessName;
+        document.getElementById('pr-niche').value = tenant.niche;
+        document.getElementById('pr-city').value = tenant.city;
+        document.getElementById('pr-wa').value = tenant.ownerWa;
+        document.getElementById('pr-upi').value = tenant.upiId;
+        document.getElementById('pr-gmap').value = tenant.gmapUrl;
+        document.getElementById('pr-api').value = tenant.apiUrl || '';
+
+        var baseUrl = window.location.href.split('?')[0].replace(/admin\.html$/i, '');
+        var qs = ShieldStore.buildQueryString(tenant);
+        var revUrl = baseUrl + 'review.html' + qs;
+        var bookUrl = baseUrl + 'book.html' + qs;
+        document.getElementById('out-review-url').value = revUrl;
+        document.getElementById('out-book-url').value = bookUrl;
+
+        var pitch = 'Namaste ' + tenant.businessName + ' team! Maine aapka Google & Insta profile dekha.\n' +
+          'Ek chhota sa tool ready kiya hai aapke liye (website nahi, real working system):\n' +
+          '1) QR Review Shield: Customer 4-5 star karega toh seedha Google Review, aur 1-3 star karega toh complain privately aapke WhatsApp/Google Sheet pe aayegi.\n' +
+          '2) Instant Slot Booking + UPI Advance QR + PDF Receipt.\n\n' +
+          'Aapke naam ka live demo ready hai — bhejun kya? (Setup ₹1,999 one-time, zero monthly server fee)\n' +
+          'Demo Link: ' + revUrl;
+        document.getElementById('out-pitch').value = pitch;
+        document.getElementById('btn-send-pitch-wa').href =
+          'https://wa.me/' + tenant.ownerWa + '?text=' + encodeURIComponent(pitch);
+      }
+
+      function loadDashboard() {
+        ShieldStore.getDashboardData(tenant).then(function (data) {
+          latestData = data;
+          var reviews = data.reviews || [];
+          var bookings = data.bookings || [];
+
+          var posCount = reviews.filter(function (r) { return Number(r.rating) >= 4; }).length;
+          var negCount = reviews.filter(function (r) { return Number(r.rating) < 4; }).length;
+          var activeBookings = bookings.filter(function (b) { return b.paymentStatus !== 'cancelled'; });
+          var advRevenue = activeBookings.reduce(function (acc, b) {
+            return acc + (b.paymentStatus === 'paid_verified' || b.paymentStatus === 'utr_submitted' ? Number(b.advanceInr || 0) : 0);
+          }, 0);
+
+          document.getElementById('kpi-pos').textContent = posCount;
+          document.getElementById('kpi-neg').textContent = negCount;
+          document.getElementById('kpi-book').textContent = activeBookings.length;
+          document.getElementById('kpi-rev').textContent = '₹' + advRevenue.toLocaleString('en-IN');
+
+          var rBody = document.getElementById('reviews-tbody');
+          rBody.innerHTML = reviews.length ? '' : '<tr><td colspan="6" class="muted">No feedback scanned yet.</td></tr>';
+          reviews.forEach(function (r) {
+            var isPriv = Number(r.rating) < 4;
+            var statusCls = r.status === 'open' ? 'pill-open' : 'pill-resolved';
+            var tr = document.createElement('tr');
+            var apologyText = 'Namaste ' + (r.customerName || 'Ji') + ', ' + tenant.businessName +
+              ' team ki taraf se sorry aapko delay/issue hua (' + r.id + '). Manager aapse direct baat karke fix karna chahte hain.';
+            var waApology = r.customerPhone
+              ? '<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/' +
+                ShieldStore.sanitizePhone(r.customerPhone) + '?text=' + encodeURIComponent(apologyText) + '">WA Reply</a> '
+              : '';
+            var resolveBtn = isPriv && r.status === 'open'
+              ? '<button type="button" class="btn btn-outline btn-sm" data-resolve="' + ShieldStore.escapeHtml(r.id) + '">Mark Resolved</button>'
+              : '';
+
+            tr.innerHTML =
+              '<td class="mono">' + ShieldStore.escapeHtml(r.id) + '<br><span class="muted" style="font-size:0.74rem;">' +
+              ShieldStore.escapeHtml((r.createdAt || '').slice(0, 10)) + '</span></td>' +
+              '<td><strong>' + ShieldStore.escapeHtml(r.rating) + '★</strong></td>' +
+              '<td>' + ShieldStore.escapeHtml(r.customerName) + '<br><span class="mono muted">' + ShieldStore.escapeHtml(r.customerPhone || '-') + '</span></td>' +
+              '<td>' + ShieldStore.escapeHtml(r.message || (Array.isArray(r.tags) ? r.tags.join(', ') : '')) + '</td>' +
+              '<td><span class="status-pill ' + statusCls + '">' + ShieldStore.escapeHtml((r.routedTo || '') + ' • ' + (r.status || '')) + '</span></td>' +
+              '<td>' + waApology + resolveBtn + '</td>';
+            rBody.appendChild(tr);
+          });
+
+          var bBody = document.getElementById('bookings-tbody');
+          bBody.innerHTML = bookings.length ? '' : '<tr><td colspan="6" class="muted">No bookings yet.</td></tr>';
+          bookings.forEach(function (b) {
+            var stCls = b.paymentStatus === 'paid_verified' ? 'pill-resolved' : (b.paymentStatus === 'cancelled' ? 'pill-open' : 'pill-pending');
+            var tr = document.createElement('tr');
+            var actions = '';
+            if (b.paymentStatus !== 'paid_verified' && b.paymentStatus !== 'cancelled') {
+              actions += '<button type="button" class="btn btn-primary btn-sm" data-mark-paid="' + ShieldStore.escapeHtml(b.id) + '">Verify UPI</button> ';
+            }
+            if (b.paymentStatus !== 'cancelled') {
+              actions += '<button type="button" class="btn btn-outline btn-sm" data-cancel-slot="' + ShieldStore.escapeHtml(b.id) + '">Free Slot</button>';
+            }
+            tr.innerHTML =
+              '<td class="mono">' + ShieldStore.escapeHtml(b.id) + '</td>' +
+              '<td class="mono">' + ShieldStore.escapeHtml(b.date) + '<br>' + ShieldStore.escapeHtml(b.timeSlot) + '</td>' +
+              '<td>' + ShieldStore.escapeHtml(b.customerName) + '<br><span class="mono muted">' + ShieldStore.escapeHtml(b.customerPhone) + '</span></td>' +
+              '<td>' + ShieldStore.escapeHtml(b.packageName) + '<br><strong>Adv ₹' + Number(b.advanceInr || 0).toLocaleString('en-IN') + '</strong> / ₹' + Number(b.totalInr || 0).toLocaleString('en-IN') + '</td>' +
+              '<td><span class="status-pill ' + stCls + '">' + ShieldStore.escapeHtml(b.paymentStatus) + '</span>' +
+              (b.utrRef ? '<br><span class="mono muted">UTR: ' + ShieldStore.escapeHtml(b.utrRef) + '</span>' : '') + '</td>' +
+              '<td>' + actions + '</td>';
+            bBody.appendChild(tr);
+          });
+        }).catch(function (err) {
+          ShieldStore.showToast('Dashboard sync error: ' + err.message);
+        });
+      }
+
+      document.getElementById('admin-tabs').addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-tab]');
+        if (!btn) return;
+        var tab = btn.getAttribute('data-tab');
+        document.querySelectorAll('#admin-tabs .tab-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        ['reviews', 'bookings', 'standee', 'prospect'].forEach(function (name) {
+          document.getElementById('tab-' + name).classList.toggle('hidden', name !== tab);
+        });
+        if (tab === 'standee') renderStandee();
+      });
+
+      document.getElementById('reviews-tbody').addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-resolve]');
+        if (!btn) return;
+        ShieldStore.updateRecordStatus(tenant, 'review', btn.getAttribute('data-resolve'), 'resolved')
+          .then(function () { loadDashboard(); ShieldStore.showToast('Ticket marked resolved.'); });
+      });
+
+      document.getElementById('bookings-tbody').addEventListener('click', function (e) {
+        var paidBtn = e.target.closest('button[data-mark-paid]');
+        if (paidBtn) {
+          ShieldStore.updateRecordStatus(tenant, 'booking', paidBtn.getAttribute('data-mark-paid'), 'paid_verified')
+            .then(function () { loadDashboard(); ShieldStore.showToast('UPI advance verified.'); });
+          return;
+        }
+        var cancelBtn = e.target.closest('button[data-cancel-slot]');
+        if (cancelBtn) {
+          ShieldStore.updateRecordStatus(tenant, 'booking', cancelBtn.getAttribute('data-cancel-slot'), 'cancelled')
+            .then(function () { loadDashboard(); ShieldStore.showToast('Booking cancelled & slot reopened.'); });
+        }
+      });
+
+      document.getElementById('standee-target').addEventListener('change', renderStandee);
+      document.getElementById('standee-headline').addEventListener('input', renderStandee);
+      document.getElementById('btn-print-standee').addEventListener('click', function () { window.print(); });
+      document.getElementById('btn-refresh').addEventListener('click', loadDashboard);
+      document.getElementById('btn-export-reviews').addEventListener('click', function () {
+        ShieldStore.exportCsv(tenant.slug + '-reviews.csv', latestData.reviews);
+      });
+      document.getElementById('btn-export-bookings').addEventListener('click', function () {
+        ShieldStore.exportCsv(tenant.slug + '-bookings.csv', latestData.bookings);
+      });
+
+      document.getElementById('prospect-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var nextNiche = document.getElementById('pr-niche').value;
+        var basePreset = ShieldStore.PRESETS[nextNiche] || ShieldStore.PRESETS.clinic;
+        tenant = ShieldStore.saveTenant({
+          niche: nextNiche,
+          businessName: document.getElementById('pr-biz').value.trim(),
+          city: document.getElementById('pr-city').value.trim(),
+          ownerWa: document.getElementById('pr-wa').value.trim(),
+          upiId: document.getElementById('pr-upi').value.trim(),
+          gmapUrl: document.getElementById('pr-gmap').value.trim(),
+          apiUrl: document.getElementById('pr-api').value.trim(),
+          advancePercent: basePreset.advancePercent,
+          chips: basePreset.chips,
+          slots: basePreset.slots,
+          packages: basePreset.packages
+        });
+        if (history.replaceState) {
+          history.replaceState(null, '', 'admin.html' + ShieldStore.buildQueryString(tenant));
+        }
+        syncHeaderAndLinks();
+        populateProspectOutputs();
+        renderStandee();
+        loadDashboard();
+        ShieldStore.showToast('Custom prospect links & standee ready for ' + tenant.businessName);
+      });
+
+      document.getElementById('btn-copy-links').addEventListener('click', function () {
+        var txt = 'Review Shield: ' + document.getElementById('out-review-url').value +
+          '\nSlot + UPI Booking: ' + document.getElementById('out-book-url').value;
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+        ShieldStore.showToast('Copied custom prospect links!');
+      });
+
+      document.getElementById('btn-copy-pitch').addEventListener('click', function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('out-pitch').value);
+        ShieldStore.showToast('Copied Hinglish pitch!');
+      });
+
+      ShieldStore.onSync(function () { loadDashboard(); });
+
+      syncHeaderAndLinks();
+      populateProspectOutputs();
+      renderStandee();
+      loadDashboard();
+    })();
+  </script>
+</body>
+</html>

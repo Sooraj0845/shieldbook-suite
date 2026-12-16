@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rate Your Experience — ShieldBook QR Review Shield</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" id="brand-home" href="index.html">
+      <span class="brand-mark">S</span>
+      <span id="top-biz-name">ShieldBook</span>
+    </a>
+    <nav class="nav-links" id="nav-links">
+      <a class="nav-pill" data-page="index.html" href="index.html">Overview</a>
+      <a class="nav-pill active" data-page="review.html" href="review.html">1. Review Shield</a>
+      <a class="nav-pill" data-page="book.html" href="book.html">2. Slot + UPI Book</a>
+      <a class="nav-pill" data-page="admin.html" href="admin.html">Owner Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="container-narrow">
+    <section class="card" style="text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+        <span class="eyebrow" id="niche-badge">Verified Guest Feedback</span>
+        <span class="badge-mode" id="mode-badge">SANDBOX DEMO</span>
+      </div>
+
+      <h1 id="biz-title" style="font-size:1.9rem;">SmileCraft Dental &amp; Skin Studio</h1>
+      <p class="muted" id="biz-city" style="margin-top:0;">Patna</p>
+      <p style="margin:14px 0 4px; font-weight:600;">How was your experience with us today?</p>
+
+      <div class="star-row" id="star-row" role="radiogroup" aria-label="Rating out of 5 stars">
+        <button type="button" class="star-btn" data-star="1" aria-label="1 star">★</button>
+        <button type="button" class="star-btn" data-star="2" aria-label="2 stars">★</button>
+        <button type="button" class="star-btn" data-star="3" aria-label="3 stars">★</button>
+        <button type="button" class="star-btn" data-star="4" aria-label="4 stars">★</button>
+        <button type="button" class="star-btn" data-star="5" aria-label="5 stars">★</button>
+      </div>
+      <div class="mono muted" id="star-caption" style="font-size:0.82rem;">Tap a star to continue</div>
+    </section>
+
+    <!-- Positive Path (4-5 Stars) -->
+    <section class="card hidden" id="positive-panel" style="margin-top:16px;">
+      <span class="eyebrow" style="margin-bottom:10px;">Thank You! Share on Google Maps</span>
+      <h2 style="font-size:1.35rem;">Tap highlights you loved (optional 1-click draft):</h2>
+      <div class="chip-grid" id="positive-chips" style="margin:12px 0;"></div>
+
+      <div class="form-group">
+        <label class="field-label" for="pos-draft">Ready-to-paste Google Review text (edit freely):</label>
+        <textarea id="pos-draft" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="pos-name">Your Name (optional, logged for reward/follow-up):</label>
+        <input id="pos-name" type="text" placeholder="e.g. Priya Verma">
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="btn-google-redirect">
+        Copy Review &amp; Open Google Maps ★
+      </button>
+      <p class="muted" style="font-size:0.8rem; margin:10px 0 0; text-align:center;">
+        Copies your draft to clipboard, logs the visit, and opens Google Maps review box.
+      </p>
+    </section>
+
+    <!-- Private Escalation Path (1-3 Stars) -->
+    <section class="card hidden" id="negative-panel" style="margin-top:16px; border-color: rgba(239, 68, 68, 0.45);">
+      <span class="eyebrow" style="background:rgba(239,68,68,0.14); color:#fca5a5; border-color:rgba(239,68,68,0.38); margin-bottom:10px;">
+        Direct Owner Priority Desk
+      </span>
+      <h2 style="font-size:1.35rem;">We want to make this right today.</h2>
+      <p class="muted" style="margin-top:0;">
+        Your feedback goes privately straight to the owner—not lost in a public portal—so our manager can resolve it personally.
+      </p>
+
+      <form id="escalation-form">
+        <div class="form-group">
+          <label class="field-label" for="neg-name">Your Name</label>
+          <input id="neg-name" type="text" required placeholder="e.g. Rohan Kumar">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="neg-phone">WhatsApp / Phone Number (for resolution update)</label>
+          <input id="neg-phone" type="tel" required placeholder="10-digit mobile number">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="neg-msg">What went wrong or could be better?</label>
+          <textarea id="neg-msg" rows="3" required placeholder="Wait time, staff behavior, pricing clarity, quality..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-submit-escalation">
+          Send Private Feedback to Owner
+        </button>
+      </form>
+    </section>
+
+    <!-- Confirmation Banner -->
+    <section class="card hidden" id="done-panel" style="margin-top:16px; text-align:center;">
+      <h2 id="done-title">Thank you for helping us improve!</h2>
+      <p class="muted" id="done-sub"></p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+        <a class="btn btn-wa hidden" id="btn-escalate-wa" target="_blank" rel="noopener">Notify Owner Directly on WhatsApp</a>
+        <a class="btn btn-outline" id="btn-go-dashboard" href="admin.html">View Live in Owner Dashboard →</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/store.js"></script>
+  <script>
+    (function () {
+      var tenant = ShieldStore.getTenant();
+      var qs = ShieldStore.buildQueryString(tenant);
+      var selectedRating = 0;
+      var selectedChips = [];
+
+      document.querySelectorAll('#nav-links a[data-page], #brand-home, #btn-go-dashboard').forEach(function (a) {
+        var base = a.getAttribute('data-page') || a.getAttribute('href').split('?')[0];
+        a.href = base + qs;
+      });
+
+      document.getElementById('top-biz-name').textContent = tenant.businessName;
+      document.getElementById('biz-title').textContent = tenant.businessName;
+      document.getElementById('biz-city').textContent = tenant.city;
+      document.getElementById('niche-badge').textContent =
+        (ShieldStore.PRESETS[tenant.niche] ? ShieldStore.PRESETS[tenant.niche].label : 'Guest Feedback');
+
+      var badge = document.getElementById('mode-badge');
+      if (tenant.apiUrl) {
+        badge.textContent = 'LIVE CLOUD DB';
+        badge.classList.add('cloud');
+      }
+
+      function rebuildDraft() {
+        var base = 'Had a great experience at ' + tenant.businessName + ' in ' + tenant.city + '!';
+        if (selectedChips.length) {
+          base += ' Really appreciated: ' + selectedChips.join(', ') + '.';
+        }
+        document.getElementById('pos-draft').value = base;
+      }
+
+      var chipsEl = document.getElementById('positive-chips');
+      tenant.chips.forEach(function (label) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = label;
+        btn.addEventListener('click', function () {
+          btn.classList.toggle('selected');
+          if (btn.classList.contains('selected')) {
+            selectedChips.push(label);
+          } else {
+            selectedChips = selectedChips.filter(function (c) { return c !== label; });
+          }
+          rebuildDraft();
+        });
+        chipsEl.appendChild(btn);
+      });
+
+      var captions = {
+        1: '1★ — Very dissatisfied (Routed privately to owner)',
+        2: '2★ — Needs improvement (Routed privately to owner)',
+        3: '3★ — Okay, could be better (Routed privately to owner)',
+        4: '4★ — Great experience! (Google Review ready)',
+        5: '5★ — Loved it! (Google Review ready)'
+      };
+
+      document.getElementById('star-row').addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-star]');
+        if (!btn) return;
+        selectedRating = Number(btn.getAttribute('data-star'));
+        document.querySelectorAll('#star-row .star-btn').forEach(function (b) {
+          b.classList.toggle('active', Number(b.getAttribute('data-star')) <= selectedRating);
+        });
+        document.getElementById('star-caption').textContent = captions[selectedRating];
+        document.getElementById('done-panel').classList.add('hidden');
+
+        if (selectedRating >= 4) {
+          document.getElementById('positive-panel').classList.remove('hidden');
+          document.getElementById('negative-panel').classList.add('hidden');
+          rebuildDraft();
+        } else {
+          document.getElementById('negative-panel').classList.remove('hidden');
+          document.getElementById('positive-panel').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('btn-google-redirect').addEventListener('click', function () {
+        var draft = document.getElementById('pos-draft').value.trim();
+        var custName = document.getElementById('pos-name').value.trim();
+        if (navigator.clipboard && draft) {
+          navigator.clipboard.writeText(draft).catch(function () {});
+        }
+        ShieldStore.submitReview(tenant, {
+          rating: selectedRating || 5,
+          tags: selectedChips,
+          customerName: custName || 'Happy Customer',
+          message: draft
+        }).then(function (saved) {
+          document.getElementById('positive-panel').classList.add('hidden');
+          document.getElementById('done-panel').classList.remove('hidden');
+          document.getElementById('done-title').textContent = 'Review Draft Copied & Logged (' + saved.id + ')';
+          document.getElementById('done-sub').innerHTML =
+            'Opening Google Maps now. If popup was blocked, click below:<br><a href="' +
+            ShieldStore.escapeHtml(tenant.gmapUrl) +
+            '" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline;">Open Google Maps Review Page →</a>';
+          window.open(tenant.gmapUrl, '_blank', 'noopener');
+        }).catch(function (err) {
+          ShieldStore.showToast(err.message);
+        });
+      });
+
+      document.getElementById('escalation-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = document.getElementById('neg-name').value.trim();
+        var phone = document.getElementById('neg-phone').value.trim();
+        var msg = document.getElementById('neg-msg').value.trim();
+        var submitBtn = document.getElementById('btn-submit-escalation');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving priority ticket...';
+
+        ShieldStore.submitReview(tenant, {
+          rating: selectedRating || 2,
+          tags: ['Private Escalation'],
+          customerName: name,
+          customerPhone: phone,
+          message: msg
+        }).then(function (saved) {
+          document.getElementById('negative-panel').classList.add('hidden');
+          document.getElementById('done-panel').classList.remove('hidden');
+          document.getElementById('done-title').textContent = 'Priority Ticket Saved: ' + saved.id;
+          document.getElementById('done-sub').textContent =
+            'Logged directly in the Owner Dashboard (kept private off public maps). Our manager will reach out on ' + phone + '.';
+
+          var waBtn = document.getElementById('btn-escalate-wa');
+          var waText = 'Private Priority Feedback (' + saved.id + ') for ' + tenant.businessName +
+            '\nRating: ' + selectedRating + '★\nCustomer: ' + name + ' (' + phone + ')\nIssue: ' + msg;
+          waBtn.href = 'https://wa.me/' + tenant.ownerWa + '?text=' + encodeURIComponent(waText);
+          waBtn.classList.remove('hidden');
+        }).catch(function (err) {
+          ShieldStore.showToast(err.message);
+        }).finally(function () {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Private Feedback to Owner';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
