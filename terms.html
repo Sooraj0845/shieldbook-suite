@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms &amp; Conditions</title>
+  <style>
+    :root { --bg: #0b1110; --card: #162320; --text: #f4f1ea; --muted: #9eb0ab; --accent: #10b981; --border: rgba(244, 241, 234, 0.12); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.65; padding: 24px 16px; }
+    .container { max-width: 780px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 32px 28px; }
+    h1 { font-size: 1.75rem; margin-bottom: 6px; color: #fff; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h2 { font-size: 1.15rem; color: var(--accent); margin: 22px 0 8px; }
+    p, li { color: #d6dedb; font-size: 0.96rem; margin-bottom: 10px; }
+    ul { padding-left: 20px; margin-bottom: 12px; }
+    .back-link { display: inline-block; margin-bottom: 16px; color: var(--accent); text-decoration: none; font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="book.html" id="back-link" class="back-link">&larr; Back</a>
+    <h1>Terms &amp; Conditions</h1>
+    <p class="meta">Last Updated: <span id="effDate"></span> &bull; <strong class="bizName">Our Business</strong>, <span class="bizCity">India</span></p>
+
+    <p>By accessing this website, scanning our QR code, submitting feedback, or booking an appointment with <strong class="bizName">Our Business</strong>, you agree to the following Terms &amp; Conditions.</p>
+
+    <h2>1. Appointment Bookings &amp; Slot Confirmation</h2>
+    <ul>
+      <li>Selected time slots are held provisionally for 10 minutes pending payment and are confirmed only once the required booking advance is paid via UPI and verified by <strong class="bizName">Our Business</strong> using a valid 12-digit UPI UTR reference number.</li>
+      <li>Submitting false, duplicate, or invalid UTR details will result in automatic cancellation of the booking without prior notice.</li>
+      <li>Please arrive at least 10 minutes prior to your scheduled slot. Late arrivals beyond 15 minutes may be accommodated in the next available slot subject to staff availability.</li>
+    </ul>
+
+    <h2>2. Advance Payment &amp; Final Billing</h2>
+    <p>The UPI booking advance paid online is adjusted against your final service bill at the counter. Any remaining balance is payable directly at <strong class="bizName">Our Business</strong> upon completion of the service.</p>
+
+    <h2>3. Service &amp; General Information Disclaimer</h2>
+    <p>Service descriptions, duration estimates, and pricing listed on this portal are indicative and subject to in-person consultation or assessment. Nothing on this website constitutes formal medical, legal, or professional advice prior to an in-person evaluation.</p>
+
+    <h2>4. Third-Party Platforms</h2>
+    <p>This portal integrates external links to UPI payment applications, WhatsApp, and Google Maps. <strong class="bizName">Our Business</strong> and its technology providers are not liable for temporary server downtime, banking delays, or technical interruptions caused by third-party networks.</p>
+
+    <h2>5. Governing Law &amp; Jurisdiction</h2>
+    <p>These Terms &amp; Conditions are governed by the laws of India. Any disputes arising from bookings or transactions made through this portal shall be subject to the exclusive jurisdiction of the competent courts in <strong class="bizCity">India</strong>.</p>
+  </div>
+
+  <script>
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      var biz = p.get("biz") || "Our Business";
+      var city = p.get("city") || "India";
+      document.querySelectorAll(".bizName").forEach(function (el) { el.textContent = biz; });
+      document.querySelectorAll(".bizCity").forEach(function (el) { el.textContent = city; });
+      document.getElementById("effDate").textContent = new Date().toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" });
+      document.getElementById("back-link").href = "book.html" + window.location.search;
+    })();
+  </script>
+</body>
+</html>

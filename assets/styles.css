@@ -364,15 +364,70 @@ input:focus, select:focus, textarea:focus {
 }
 
 .slot-btn:disabled {
-  opacity: 0.38;
+  opacity: 0.42;
   cursor: not-allowed;
+  background: rgba(255, 255, 255, 0.02);
+  color: #6b7d78;
+  border-color: rgba(244, 241, 234, 0.08);
   text-decoration: line-through;
+  pointer-events: none;
+}
+
+.slot-btn.slot-held:disabled {
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #d9b86c;
+  text-decoration: none;
+}
+
+.alert-warn {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  color: #fde68a;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  margin-bottom: 14px;
+}
+
+.card-ivory .alert-warn {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #78350f;
+}
+
+.field-error {
+  color: #fca5a5;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+.card-ivory .field-error {
+  color: #b91c1c;
+}
+
+.site-footer {
+  text-align: center;
+  padding: 24px 16px 36px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  border-top: 1px solid var(--line);
+  margin-top: 32px;
+}
+
+.site-footer a {
+  color: var(--ink);
+  margin: 0 8px;
+}
+
+.site-footer a:hover {
+  color: var(--emerald);
+  text-decoration: underline;
 }
 
 /* QR Wrapper */
 .qr-box {
   background: #ffffff;
-  padding: 14px;
+  padding: 10px;
   border-radius: 14px;
   display: inline-flex;
   align-items: center;
@@ -382,8 +437,15 @@ input:focus, select:focus, textarea:focus {
 
 .qr-box svg {
   display: block;
-  width: 196px;
-  height: 196px;
+  width: 168px;
+  height: 168px;
+}
+
+@media (max-width: 520px) {
+  .qr-box svg {
+    width: 148px;
+    height: 148px;
+  }
 }
 
 /* Data Tables & Metrics */
@@ -496,14 +558,32 @@ th {
 
 /* Print Layout for Receipt & Counter QR Standee */
 @media print {
-  body { background: #ffffff !important; color: #000000 !important; }
-  .topbar, .no-print, .tabs, .toast { display: none !important; }
+  @page { margin: 12mm; }
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    min-height: auto !important;
+  }
+  .container, .container-narrow {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .grid-2 {
+    display: block !important;
+  }
+  header, footer, .topbar, .site-footer, .no-print, .tabs, .toast {
+    display: none !important;
+  }
   .print-only-target {
     display: block !important;
+    width: 100% !important;
+    max-width: 520px !important;
     box-shadow: none !important;
     border: 2px solid #000000 !important;
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 auto !important;
+    padding: 20px !important;
   }
 }

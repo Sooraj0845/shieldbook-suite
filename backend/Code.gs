@@ -1,8 +1,13 @@
 /**
  * ShieldBook Suite — Google Apps Script + Google Sheets Real Backend
- * Deploy: Extensions -> Apps Script -> Paste -> Deploy -> Web app (Execute as: Me, Who has access: Anyone)
+ * Features:
+ *  - LockService atomic concurrency for 10-minute temporary slot holds
+ *  - Automatic expiry of abandoned awaiting_upi holds after 10 minutes
+ *  - Strict Indian mobile (^[6-9]\d{9}$) and 12-digit numeric UTR verification
+ *  - Instant Gmail alerts on private complaints and new slot holds
  */
-var OWNER_ALERT_EMAIL = Session.getActiveUser().getEmail(); // Defaults to Sheet owner's Gmail
+var OWNER_ALERT_EMAIL = Session.getActiveUser().getEmail();
+var HOLD_MS = 10 * 60 * 1000;
 
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'getDashboard';
@@ -50,13 +55,30 @@ function ensureSheet(name, headers) {
   return sheet;
 }
 
+function expireStaleHolds(bookSheet) {
+  var data = bookSheet.getDataRange().getValues();
+  if (data.length <= 1) return;
+  var now = Date.now();
+  for (var i = 1; i < data.length; i++) {
+    var status = String(data[i][12] || '');
+    var expIso = String(data[i][13] || '');
+    if (status === 'awaiting_upi' && expIso) {
+      var expMs = Date.parse(expIso);
+      if (!isNaN(expMs) && expMs <= now) {
+        bookSheet.getRange(i + 1, 13).setValue('expired');
+      }
+    }
+  }
+}
+
 function readDashboard(slug) {
   var revSheet = ensureSheet('Reviews_Escalations', [
     'id', 'slug', 'createdAt', 'rating', 'tags', 'customerName', 'customerPhone', 'message', 'routedTo', 'status'
   ]);
   var bookSheet = ensureSheet('Bookings', [
-    'id', 'slug', 'createdAt', 'date', 'timeSlot', 'packageId', 'packageName', 'totalInr', 'advanceInr', 'customerName', 'customerPhone', 'utrRef', 'paymentStatus'
+    'id', 'slug', 'createdAt', 'date', 'timeSlot', 'packageId', 'packageName', 'totalInr', 'advanceInr', 'customerName', 'customerPhone', 'utrRef', 'paymentStatus', 'holdExpiresAt'
   ]);
+  expireStaleHolds(bookSheet);
 
   var reviews = sheetToObjects(revSheet).filter(function (r) {
     return !slug || !r.slug || r.slug === slug;
@@ -77,19 +99,36 @@ function readDashboard(slug) {
   return { ok: true, reviews: reviews, bookings: bookings };
 }
 
+function validMobile(phone) {
+  var digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+}
+
 function handleSubmitReview(p) {
+  var rating = Number(p.rating || 5);
+  var phone = '';
+  if (rating < 4) {
+    phone = validMobile(p.customerPhone);
+    if (!p.customerName || String(p.customerName).trim().length < 2) {
+      return { ok: false, error: 'Full name is required.' };
+    }
+    if (!phone) {
+      return { ok: false, error: 'Valid 10-digit Indian mobile number is required.' };
+    }
+  }
+
   var sheet = ensureSheet('Reviews_Escalations', [
     'id', 'slug', 'createdAt', 'rating', 'tags', 'customerName', 'customerPhone', 'message', 'routedTo', 'status'
   ]);
   var id = p.id || ('REV-' + Math.floor(1000 + Math.random() * 9000));
-  var rating = Number(p.rating || 5);
   var routedTo = rating >= 4 ? 'google_maps' : 'private_shield';
   var status = rating >= 4 ? 'redirected' : 'open';
   var tags = Array.isArray(p.tags) ? p.tags.join('; ') : (p.tags || '');
 
   sheet.appendRow([
     id, p.slug || '', p.createdAt || new Date().toISOString(), rating,
-    tags, p.customerName || 'Guest', p.customerPhone || '', p.message || '', routedTo, status
+    tags, String(p.customerName || 'Guest').trim(), phone, String(p.message || '').trim(), routedTo, status
   ]);
 
   if (rating < 4 && OWNER_ALERT_EMAIL) {
@@ -97,44 +136,59 @@ function handleSubmitReview(p) {
       to: OWNER_ALERT_EMAIL,
       subject: '[ShieldBook Alert] ' + rating + '★ Private Feedback Caught (' + id + ')',
       body: 'Business: ' + (p.businessName || p.slug) + '\nRating: ' + rating + ' stars\nCustomer: ' +
-        p.customerName + ' (' + p.customerPhone + ')\nIssue:\n' + p.message
+        p.customerName + ' (' + phone + ')\nIssue:\n' + p.message
     });
   }
   return { ok: true, review: { id: id, routedTo: routedTo, status: status } };
 }
 
 function handleCreateBooking(p) {
+  var mobile = validMobile(p.customerPhone);
+  if (!p.customerName || String(p.customerName).trim().length < 2) {
+    return { ok: false, error: 'Full name is required.' };
+  }
+  if (!mobile) {
+    return { ok: false, error: 'Valid 10-digit Indian mobile number starting with 6-9 is required.' };
+  }
+
   var sheet = ensureSheet('Bookings', [
-    'id', 'slug', 'createdAt', 'date', 'timeSlot', 'packageId', 'packageName', 'totalInr', 'advanceInr', 'customerName', 'customerPhone', 'utrRef', 'paymentStatus'
+    'id', 'slug', 'createdAt', 'date', 'timeSlot', 'packageId', 'packageName', 'totalInr', 'advanceInr', 'customerName', 'customerPhone', 'utrRef', 'paymentStatus', 'holdExpiresAt'
   ]);
+  expireStaleHolds(sheet);
+
+  var now = Date.now();
   var existing = sheetToObjects(sheet);
   var conflict = existing.some(function (b) {
-    return (b.slug === (p.slug || '')) &&
-      String(b.date) === String(p.date) &&
-      String(b.timeSlot) === String(p.timeSlot) &&
-      String(b.paymentStatus) !== 'cancelled';
+    if (b.slug !== (p.slug || '') || String(b.date) !== String(p.date) || String(b.timeSlot) !== String(p.timeSlot)) {
+      return false;
+    }
+    var st = String(b.paymentStatus || '');
+    if (st === 'cancelled' || st === 'expired') return false;
+    if (st === 'awaiting_upi' && b.holdExpiresAt && Date.parse(b.holdExpiresAt) <= now) return false;
+    return true;
   });
   if (conflict) {
-    return { ok: false, error: 'This slot (' + p.timeSlot + ' on ' + p.date + ') is already booked.' };
+    return { ok: false, error: 'This slot (' + p.timeSlot + ' on ' + p.date + ') is already booked or on hold.' };
   }
 
   var id = p.id || ('SB-' + String(p.date || '').replace(/-/g, '') + '-' + Math.floor(100 + Math.random() * 900));
-  var status = p.utrRef ? 'utr_submitted' : 'awaiting_upi';
+  var holdExpiresAt = p.holdExpiresAt || new Date(now + HOLD_MS).toISOString();
+  var status = 'awaiting_upi';
   sheet.appendRow([
     id, p.slug || '', p.createdAt || new Date().toISOString(), p.date, p.timeSlot,
     p.packageId || '', p.packageName || '', Number(p.totalInr || 0), Number(p.advanceInr || 0),
-    p.customerName || '', p.customerPhone || '', p.utrRef || '', status
+    String(p.customerName).trim(), mobile, '', status, holdExpiresAt
   ]);
 
   if (OWNER_ALERT_EMAIL) {
     MailApp.sendEmail({
       to: OWNER_ALERT_EMAIL,
-      subject: '[ShieldBook Booking] ' + id + ' — ' + p.packageName,
-      body: 'New slot locked for ' + (p.businessName || p.slug) + '\nSlot: ' + p.date + ' ' + p.timeSlot +
-        '\nClient: ' + p.customerName + ' (' + p.customerPhone + ')\nAdvance Due: Rs ' + p.advanceInr
+      subject: '[ShieldBook Slot Hold] ' + id + ' — ' + p.packageName,
+      body: 'New 10-min slot hold for ' + (p.businessName || p.slug) + '\nSlot: ' + p.date + ' ' + p.timeSlot +
+        '\nClient: ' + p.customerName + ' (' + mobile + ')\nAdvance Due: Rs ' + p.advanceInr
     });
   }
-  return { ok: true, booking: { id: id, paymentStatus: status } };
+  return { ok: true, booking: { id: id, paymentStatus: status, holdExpiresAt: holdExpiresAt } };
 }
 
 function updateSheetStatus(sheetName, id, zeroBasedStatusCol, nextStatus) {
@@ -151,13 +205,20 @@ function updateSheetStatus(sheetName, id, zeroBasedStatusCol, nextStatus) {
 }
 
 function updateBookingRow(p) {
+  if (p.utrRef && !/^\d{12}$/.test(String(p.utrRef).trim())) {
+    return { ok: false, error: 'UTR must be strictly 12 numeric digits.' };
+  }
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Bookings');
   if (!sheet) return { ok: false, error: 'Bookings sheet missing' };
   var data = sheet.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(p.id)) {
-      if (p.utrRef) sheet.getRange(i + 1, 12).setValue(p.utrRef);
-      if (p.status) sheet.getRange(i + 1, 13).setValue(p.status);
+      if (p.utrRef) {
+        sheet.getRange(i + 1, 12).setValue(String(p.utrRef).trim());
+        sheet.getRange(i + 1, 13).setValue('utr_submitted');
+      } else if (p.status) {
+        sheet.getRange(i + 1, 13).setValue(p.status);
+      }
       return { ok: true };
     }
   }

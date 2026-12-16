@@ -2,9 +2,11 @@
  * ShieldBook Unified Store & Cloud Backend Adapter
  * Works in 2 honest modes:
  *  1) Live Cloud Backend (`tenant.apiUrl` pointing to Google Apps Script Code.gs or Cloudflare Worker D1)
- *  2) Interactive Sandbox Mode (localStorage + BroadcastChannel cross-tab live sync)
+ *  2) Clean Browser Ledger Mode (localStorage + BroadcastChannel sync; optional ?demo=1 sample seed)
  */
 (function (global) {
+  var HOLD_DURATION_MS = 10 * 60 * 1000;
+
   var PRESETS = {
     clinic: {
       niche: 'clinic',
@@ -117,6 +119,19 @@
     return digits || '919999999999';
   }
 
+  function validateIndianMobile(phone) {
+    var digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.indexOf('91') === 0) {
+      digits = digits.slice(2);
+    }
+    return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+  }
+
+  function validateUtr(utr) {
+    var clean = String(utr || '').trim();
+    return /^\d{12}$/.test(clean) ? clean : null;
+  }
+
   function todayIso() {
     var d = new Date();
     var m = String(d.getMonth() + 1).padStart(2, '0');
@@ -124,11 +139,50 @@
     return d.getFullYear() + '-' + m + '-' + day;
   }
 
+  function isPastDate(dateStr) {
+    if (!dateStr) return true;
+    return String(dateStr) < todayIso();
+  }
+
+  function isSlotElapsedToday(slotLabel, dateStr, nowObj) {
+    if (String(dateStr) !== todayIso()) return false;
+    var now = nowObj || new Date();
+    var nowMins = now.getHours() * 60 + now.getMinutes();
+
+    var m = String(slotLabel || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+    if (m) {
+      var hr = parseInt(m[1], 10);
+      var min = parseInt(m[2], 10);
+      var ap = m[3].toUpperCase();
+      if (ap === 'PM' && hr < 12) hr += 12;
+      if (ap === 'AM' && hr === 12) hr = 0;
+      var slotMins = hr * 60 + min;
+      return slotMins <= nowMins + 10;
+    }
+
+    var lower = String(slotLabel || '').toLowerCase();
+    if (lower.indexOf('day event') !== -1) return nowMins >= 14 * 60;
+    if (lower.indexOf('full day') !== -1) return nowMins >= 11 * 60;
+    if (lower.indexOf('night event') !== -1) return nowMins >= 20 * 60;
+    return false;
+  }
+
   function getUrlParams() {
     var out = {};
     var qs = new URLSearchParams(global.location.search || '');
     qs.forEach(function (v, k) { out[k] = v; });
     return out;
+  }
+
+  function isAdminMode() {
+    var p = getUrlParams();
+    return p.admin === '1' || p.demo === '1' || /admin\.html$/i.test(global.location.pathname || '');
+  }
+
+  function isPlaceholderConfig(tenant) {
+    var waPlaceholder = !tenant.ownerWa || tenant.ownerWa === '919999999999' || tenant.ownerWa.length < 12;
+    var upiPlaceholder = !tenant.upiId || tenant.upiId.toLowerCase() === 'merchant@upi' || tenant.upiId.indexOf('@') === -1;
+    return { waPlaceholder: waPlaceholder, upiPlaceholder: upiPlaceholder, any: waPlaceholder || upiPlaceholder };
   }
 
   function getTenant() {
@@ -146,7 +200,7 @@
       businessName: p.biz || saved.businessName || base.businessName,
       city: p.city || saved.city || base.city,
       ownerWa: sanitizePhone(p.wa || saved.ownerWa || base.ownerWa),
-      upiId: p.upi || saved.upiId || base.upiId,
+      upiId: (p.upi || saved.upiId || base.upiId).trim(),
       gmapUrl: p.gmap || saved.gmapUrl || base.gmapUrl,
       apiUrl: p.api !== undefined ? p.api : (saved.apiUrl || ''),
       advancePercent: Number(p.adv || saved.advancePercent || base.advancePercent),
@@ -161,6 +215,7 @@
   function saveTenant(t) {
     var clean = Object.assign({}, t);
     clean.ownerWa = sanitizePhone(clean.ownerWa);
+    clean.upiId = String(clean.upiId || 'merchant@upi').trim();
     clean.slug = slugify(clean.businessName + '-' + clean.city);
     localStorage.setItem('sb_last_niche', clean.niche || 'clinic');
     localStorage.setItem('sb_tenant_active', JSON.stringify(clean));
@@ -179,7 +234,7 @@
     return next;
   }
 
-  function buildQueryString(t) {
+  function buildQueryString(t, opts) {
     var qs = new URLSearchParams();
     qs.set('niche', t.niche);
     qs.set('biz', t.businessName);
@@ -188,6 +243,9 @@
     qs.set('upi', t.upiId);
     qs.set('gmap', t.gmapUrl);
     if (t.apiUrl) qs.set('api', t.apiUrl);
+    var params = getUrlParams();
+    if ((opts && opts.includeAdmin) || params.admin === '1') qs.set('admin', '1');
+    if (params.demo === '1') qs.set('demo', '1');
     return '?' + qs.toString();
   }
 
@@ -195,12 +253,23 @@
     return 'sb_db_' + (slug || 'default');
   }
 
-  function seedDbIfEmpty(tenant) {
+  function readLocalDb(tenant) {
     var key = dbKey(tenant.slug);
     var raw = localStorage.getItem(key);
     if (raw) {
-      try { return JSON.parse(raw); } catch (_) {}
+      try {
+        var parsed = JSON.parse(raw);
+        return pruneExpiredLocalHolds(tenant.slug, parsed);
+      } catch (_) {}
     }
+    var params = getUrlParams();
+    if (params.demo === '1' && !tenant.apiUrl) {
+      return seedSampleData(tenant);
+    }
+    return { reviews: [], bookings: [] };
+  }
+
+  function seedSampleData(tenant) {
     var tDay = todayIso();
     var seeded = {
       reviews: [
@@ -232,20 +301,45 @@
           id: 'SB-' + tDay.replace(/-/g, '') + '-101',
           createdAt: new Date(Date.now() - 36000000).toISOString(),
           date: tDay,
-          timeSlot: tenant.slots[1] || tenant.slots[0],
+          timeSlot: tenant.slots[tenant.slots.length - 1] || tenant.slots[0],
           packageId: tenant.packages[0].id,
           packageName: tenant.packages[0].name,
           totalInr: tenant.packages[0].price,
           advanceInr: Math.round((tenant.packages[0].price * tenant.advancePercent) / 100),
-          customerName: 'Priya Singh',
-          customerPhone: '9123456780',
-          utrRef: 'UPI434918273',
-          paymentStatus: 'paid_verified'
+          customerName: 'Sample Booking',
+          customerPhone: '9876543210',
+          utrRef: '434918273612',
+          paymentStatus: 'paid_verified',
+          holdExpiresAt: ''
         }
       ]
     };
-    localStorage.setItem(key, JSON.stringify(seeded));
+    saveLocalDb(tenant.slug, seeded);
     return seeded;
+  }
+
+  function pruneExpiredLocalHolds(slug, db) {
+    var now = Date.now();
+    var changed = false;
+    var bookings = (db.bookings || []).map(function (b) {
+      if (b.paymentStatus === 'awaiting_upi' && b.holdExpiresAt && Date.parse(b.holdExpiresAt) <= now) {
+        changed = true;
+        return Object.assign({}, b, { paymentStatus: 'expired' });
+      }
+      return b;
+    });
+    var next = { reviews: db.reviews || [], bookings: bookings };
+    if (changed) saveLocalDb(slug, next);
+    return next;
+  }
+
+  function isBookingActive(b, nowMs) {
+    var now = nowMs || Date.now();
+    if (!b || b.paymentStatus === 'cancelled' || b.paymentStatus === 'expired') return false;
+    if (b.paymentStatus === 'awaiting_upi' && b.holdExpiresAt) {
+      return Date.parse(b.holdExpiresAt) > now;
+    }
+    return true;
   }
 
   function saveLocalDb(slug, data) {
@@ -282,23 +376,35 @@
           throw new Error((res && res.error) || 'Backend error');
         });
     }
-    var db = seedDbIfEmpty(tenant);
+    var db = readLocalDb(tenant);
     return Promise.resolve({ mode: 'sandbox', reviews: db.reviews || [], bookings: db.bookings || [] });
   }
 
   function submitReview(tenant, payload) {
+    var rating = Number(payload.rating);
+    if (rating < 4) {
+      var validMob = validateIndianMobile(payload.customerPhone);
+      if (!payload.customerName || String(payload.customerName).trim().length < 2) {
+        return Promise.reject(new Error('Please enter your full name (at least 2 characters).'));
+      }
+      if (!validMob) {
+        return Promise.reject(new Error('Please enter a valid 10-digit Indian mobile number starting with 6-9.'));
+      }
+      payload.customerPhone = validMob;
+    }
+
     var record = {
       id: 'REV-' + Math.floor(1000 + Math.random() * 9000),
       slug: tenant.slug,
       businessName: tenant.businessName,
       createdAt: new Date().toISOString(),
-      rating: Number(payload.rating),
+      rating: rating,
       tags: payload.tags || [],
-      customerName: payload.customerName || 'Walk-in Guest',
+      customerName: String(payload.customerName || 'Walk-in Guest').trim(),
       customerPhone: payload.customerPhone || '',
-      message: payload.message || '',
-      routedTo: Number(payload.rating) >= 4 ? 'google_maps' : 'private_shield',
-      status: Number(payload.rating) >= 4 ? 'redirected' : 'open'
+      message: String(payload.message || '').trim(),
+      routedTo: rating >= 4 ? 'google_maps' : 'private_shield',
+      status: rating >= 4 ? 'redirected' : 'open'
     };
 
     if (tenant.apiUrl) {
@@ -308,22 +414,46 @@
       });
     }
 
-    var db = seedDbIfEmpty(tenant);
+    var db = readLocalDb(tenant);
     db.reviews.unshift(record);
     saveLocalDb(tenant.slug, db);
     return Promise.resolve(Object.assign({ mode: 'sandbox' }, record));
   }
 
-  function getBookedSlots(tenant, dateStr) {
+  function getSlotStateMap(tenant, dateStr) {
     return getDashboardData(tenant).then(function (data) {
-      return (data.bookings || [])
-        .filter(function (b) { return b.date === dateStr && b.paymentStatus !== 'cancelled'; })
-        .map(function (b) { return b.timeSlot; });
+      var now = Date.now();
+      var map = {};
+      (data.bookings || []).forEach(function (b) {
+        if (b.date !== dateStr || !isBookingActive(b, now)) return;
+        if (b.paymentStatus === 'awaiting_upi') {
+          var minsLeft = b.holdExpiresAt ? Math.max(1, Math.ceil((Date.parse(b.holdExpiresAt) - now) / 60000)) : 10;
+          map[b.timeSlot] = { state: 'held', minsLeft: minsLeft };
+        } else {
+          map[b.timeSlot] = { state: 'booked', minsLeft: 0 };
+        }
+      });
+      return map;
     });
   }
 
   function createBooking(tenant, payload) {
+    if (isPastDate(payload.date)) {
+      return Promise.reject(new Error('Cannot book a past date. Please pick today or a future date.'));
+    }
+    if (isSlotElapsedToday(payload.timeSlot, payload.date)) {
+      return Promise.reject(new Error('This time slot has already passed today. Pick an upcoming slot.'));
+    }
+    if (!payload.customerName || String(payload.customerName).trim().length < 2) {
+      return Promise.reject(new Error('Please enter your full name (at least 2 characters).'));
+    }
+    var validMob = validateIndianMobile(payload.customerPhone);
+    if (!validMob) {
+      return Promise.reject(new Error('Please enter a valid 10-digit Indian mobile number (starts with 6-9).'));
+    }
+
     var dateCompact = String(payload.date || todayIso()).replace(/-/g, '');
+    var holdExpiresAt = new Date(Date.now() + HOLD_DURATION_MS).toISOString();
     var record = {
       id: 'SB-' + dateCompact + '-' + Math.floor(100 + Math.random() * 900),
       slug: tenant.slug,
@@ -335,10 +465,11 @@
       packageName: payload.packageName,
       totalInr: Number(payload.totalInr),
       advanceInr: Number(payload.advanceInr),
-      customerName: payload.customerName,
-      customerPhone: payload.customerPhone,
-      utrRef: payload.utrRef || '',
-      paymentStatus: payload.utrRef ? 'utr_submitted' : 'awaiting_upi'
+      customerName: String(payload.customerName).trim(),
+      customerPhone: validMob,
+      utrRef: '',
+      paymentStatus: 'awaiting_upi',
+      holdExpiresAt: holdExpiresAt
     };
 
     if (tenant.apiUrl) {
@@ -348,16 +479,25 @@
       });
     }
 
-    var db = seedDbIfEmpty(tenant);
+    var db = readLocalDb(tenant);
+    var now = Date.now();
     var conflict = (db.bookings || []).some(function (b) {
-      return b.date === record.date && b.timeSlot === record.timeSlot && b.paymentStatus !== 'cancelled';
+      return b.date === record.date && b.timeSlot === record.timeSlot && isBookingActive(b, now);
     });
     if (conflict) {
-      return Promise.reject(new Error('This slot (' + record.timeSlot + ' on ' + record.date + ') is already booked. Pick another slot.'));
+      return Promise.reject(new Error('This slot (' + record.timeSlot + ' on ' + record.date + ') is already booked or on a 10-min payment hold.'));
     }
     db.bookings.unshift(record);
     saveLocalDb(tenant.slug, db);
     return Promise.resolve(Object.assign({ mode: 'sandbox' }, record));
+  }
+
+  function submitBookingUtr(tenant, bookingId, utrRaw) {
+    var cleanUtr = validateUtr(utrRaw);
+    if (!cleanUtr) {
+      return Promise.reject(new Error('Enter a valid 12-digit numeric UPI UTR / Transaction Reference ID.'));
+    }
+    return updateRecordStatus(tenant, 'booking', bookingId, 'utr_submitted', { utrRef: cleanUtr });
   }
 
   function updateRecordStatus(tenant, kind, id, nextStatus, extra) {
@@ -369,7 +509,7 @@
         'POST'
       );
     }
-    var db = seedDbIfEmpty(tenant);
+    var db = readLocalDb(tenant);
     if (kind === 'review') {
       db.reviews = db.reviews.map(function (r) {
         return r.id === id ? Object.assign({}, r, { status: nextStatus }) : r;
@@ -391,7 +531,7 @@
     el.className = 'toast';
     el.textContent = msg;
     document.body.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.remove(); }, 3200);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 3500);
   }
 
   function exportCsv(filename, rows) {
@@ -415,18 +555,28 @@
   }
 
   global.ShieldStore = {
+    HOLD_DURATION_MS: HOLD_DURATION_MS,
     PRESETS: PRESETS,
     escapeHtml: escapeHtml,
     sanitizePhone: sanitizePhone,
+    validateIndianMobile: validateIndianMobile,
+    validateUtr: validateUtr,
     todayIso: todayIso,
+    isPastDate: isPastDate,
+    isSlotElapsedToday: isSlotElapsedToday,
+    isAdminMode: isAdminMode,
+    isPlaceholderConfig: isPlaceholderConfig,
+    isBookingActive: isBookingActive,
     getTenant: getTenant,
     saveTenant: saveTenant,
     switchNiche: switchNiche,
+    seedSampleData: seedSampleData,
     buildQueryString: buildQueryString,
     getDashboardData: getDashboardData,
     submitReview: submitReview,
-    getBookedSlots: getBookedSlots,
+    getSlotStateMap: getSlotStateMap,
     createBooking: createBooking,
+    submitBookingUtr: submitBookingUtr,
     updateRecordStatus: updateRecordStatus,
     showToast: showToast,
     exportCsv: exportCsv,

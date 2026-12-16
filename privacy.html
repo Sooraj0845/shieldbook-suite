@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy</title>
+  <style>
+    :root { --bg: #0b1110; --card: #162320; --text: #f4f1ea; --muted: #9eb0ab; --accent: #10b981; --border: rgba(244, 241, 234, 0.12); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.65; padding: 24px 16px; }
+    .container { max-width: 780px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 32px 28px; }
+    h1 { font-size: 1.75rem; margin-bottom: 6px; color: #fff; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h2 { font-size: 1.15rem; color: var(--accent); margin: 22px 0 8px; }
+    p, li { color: #d6dedb; font-size: 0.96rem; margin-bottom: 10px; }
+    ul { padding-left: 20px; margin-bottom: 12px; }
+    .back-link { display: inline-block; margin-bottom: 16px; color: var(--accent); text-decoration: none; font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="book.html" id="back-link" class="back-link">&larr; Back</a>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective Date: <span id="effDate"></span> &bull; Applicable to <strong class="bizName">Our Business</strong> (<span class="bizCity">India</span>)</p>
+
+    <p><strong class="bizName">Our Business</strong> ("we", "our", or "us") respects your privacy and handles your personal data in accordance with the Digital Personal Data Protection Act, 2023 (DPDP Act) and applicable Indian information technology rules.</p>
+
+    <h2>1. Information We Collect</h2>
+    <p>When you book an appointment, submit feedback, or interact with our QR portal, we may collect:</p>
+    <ul>
+      <li><strong>Contact Details:</strong> Your full name and 10-digit mobile/WhatsApp number.</li>
+      <li><strong>Booking &amp; Payment Records:</strong> Selected service, preferred date and time slot, and the 12-digit UPI UTR / transaction reference number (we never collect or store your UPI PIN, bank password, or card details).</li>
+      <li><strong>Feedback &amp; Reviews:</strong> Star ratings and service comments voluntarily submitted through our feedback form.</li>
+    </ul>
+
+    <h2>2. How We Use Your Information</h2>
+    <ul>
+      <li>To confirm, reschedule, or manage your appointment slots.</li>
+      <li>To verify UPI advance payments and issue digital booking receipts.</li>
+      <li>To send appointment confirmations or support updates via WhatsApp or phone call.</li>
+      <li>To respond to service feedback and improve customer experience.</li>
+    </ul>
+
+    <h2>3. Data Storage &amp; Third-Party Services</h2>
+    <p>Your booking and feedback records are logged securely in our internal management ledger accessible only to authorized staff of <strong class="bizName">Our Business</strong>. We do not sell, rent, or trade your personal data to third-party marketers.</p>
+
+    <h2>4. Your Rights &amp; Data Deletion</h2>
+    <p>You may request access to, correction of, or deletion of your booking and contact records at any time by contacting our Grievance &amp; Support desk via WhatsApp at <strong id="bizWa">our official number</strong>.</p>
+
+    <h2>5. Policy Updates</h2>
+    <p>We may update this Privacy Policy periodically to reflect operational or legal requirements. Continued use of this booking and feedback portal constitutes acceptance of the revised policy.</p>
+  </div>
+
+  <script>
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      var biz = p.get("biz") || "Our Business";
+      var city = p.get("city") || "India";
+      var waRaw = (p.get("wa") || "").replace(/\D/g, "");
+      var waDisplay = (waRaw && waRaw !== "919999999999") ? ("+" + waRaw) : "our official WhatsApp desk";
+      document.querySelectorAll(".bizName").forEach(function (el) { el.textContent = biz; });
+      document.querySelectorAll(".bizCity").forEach(function (el) { el.textContent = city; });
+      document.getElementById("bizWa").textContent = waDisplay;
+      document.getElementById("effDate").textContent = new Date().toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" });
+      document.getElementById("back-link").href = "book.html" + window.location.search;
+    })();
+  </script>
+</body>
+</html>

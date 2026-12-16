@@ -1,4 +1,4 @@
-"""Automated verification suite for ShieldBook Suite (HTML, DOM IDs, JS balance, SQLite D1 schema, HTTP smoke test)."""
+"""Automated verification suite for ShieldBook Suite."""
 import http.server
 import os
 import re
@@ -9,7 +9,15 @@ import unittest
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HTML_FILES = ["index.html", "review.html", "book.html", "admin.html"]
+HTML_FILES = [
+    "index.html",
+    "review.html",
+    "book.html",
+    "admin.html",
+    "privacy.html",
+    "terms.html",
+    "refund.html",
+]
 
 
 class ShieldBookVerifyTests(unittest.TestCase):
@@ -20,12 +28,9 @@ class ShieldBookVerifyTests(unittest.TestCase):
             with open(path, "r", encoding="utf-8") as f:
                 html = f.read()
 
-            ids = set(re.findall(r'\bid=["\']([^"\']+)["\']', html))
-            self.assertEqual(
-                len(ids),
-                len(re.findall(r'\bid=["\']([^"\']+)["\']', html)),
-                f"Duplicate ID found in {fname}",
-            )
+            raw_ids = re.findall(r'\bid=["\']([^"\']+)["\']', html)
+            self.assertEqual(len(set(raw_ids)), len(raw_ids), f"Duplicate ID found in {fname}")
+            ids = set(raw_ids)
 
             refs = re.findall(r'getElementById\(["\']([^"\']+)["\']\)', html)
             for ref in refs:
@@ -33,7 +38,7 @@ class ShieldBookVerifyTests(unittest.TestCase):
 
             hrefs = re.findall(r'(?:href|src)=["\']([^"\']+)["\']', html)
             for h in hrefs:
-                if h.startswith(("http://", "https://", "upi://", "#")):
+                if h.startswith(("http://", "https://", "upi://", "javascript:", "#")):
                     continue
                 target = h.split("?")[0]
                 self.assertTrue(
@@ -41,7 +46,27 @@ class ShieldBookVerifyTests(unittest.TestCase):
                     f"Broken local asset/page link '{h}' in {fname}",
                 )
 
-    def test_js_brace_and_paren_balance(self):
+    def test_public_pages_have_legal_links_and_no_dev_jargon(self):
+        for fname in ["index.html", "review.html", "book.html"]:
+            with open(os.path.join(ROOT, fname), "r", encoding="utf-8") as f:
+                html = f.read()
+            self.assertIn("privacy.html", html)
+            self.assertIn("terms.html", html)
+            self.assertIn("refund.html", html)
+            self.assertNotIn("Code.gs", html)
+            self.assertNotIn("Cloudflare Worker", html)
+            self.assertNotIn("SANDBOX DEMO", html)
+
+    def test_book_page_has_strict_validations_and_no_hardcoded_values(self):
+        with open(os.path.join(ROOT, "book.html"), "r", encoding="utf-8") as f:
+            html = f.read()
+        self.assertIn('pattern="[6-9][0-9]{9}"', html)
+        self.assertIn('pattern="[0-9]{12}"', html)
+        self.assertIn("UTR SUBMITTED (PENDING VERIFICATION)", html)
+        self.assertNotIn('value="Raj Kumar"', html)
+        self.assertNotIn('value="6207871425"', html)
+
+    def test_js_brace_and_validation_helpers(self):
         for rel in ["assets/qr.js", "assets/store.js"]:
             path = os.path.join(ROOT, rel)
             with open(path, "r", encoding="utf-8") as f:
@@ -49,7 +74,16 @@ class ShieldBookVerifyTests(unittest.TestCase):
             self.assertEqual(src.count("{"), src.count("}"), f"Brace mismatch in {rel}")
             self.assertGreater(len(src), 500)
 
-    def test_d1_schema_and_slot_conflict_constraint(self):
+        with open(os.path.join(ROOT, "assets", "store.js"), "r", encoding="utf-8") as f:
+            store_src = f.read()
+        self.assertIn("HOLD_DURATION_MS = 10 * 60 * 1000", store_src)
+        self.assertIn("isSlotElapsedToday", store_src)
+        self.assertIn("validateIndianMobile", store_src)
+        self.assertIn("validateUtr", store_src)
+        self.assertIn("/^[6-9]\\d{9}$/", store_src)
+        self.assertIn("/^\\d{12}$/", store_src)
+
+    def test_d1_schema_and_hold_expiry_slot_conflict(self):
         schema_path = os.path.join(ROOT, "backend", "schema.sql")
         with open(schema_path, "r", encoding="utf-8") as f:
             sql = f.read()
@@ -57,32 +91,29 @@ class ShieldBookVerifyTests(unittest.TestCase):
         conn = sqlite3.connect(":memory:")
         conn.executescript(sql)
 
+        # Insert active 10-min hold
         conn.execute(
-            "INSERT INTO reviews (id, slug, created_at, rating, routed_to, status) VALUES (?, ?, ?, ?, ?, ?)",
-            ("REV-1", "test-clinic", "2026-12-16T08:00:00Z", 2, "private_shield", "open"),
-        )
-        conn.execute(
-            "INSERT INTO bookings (id, slug, created_at, booking_date, time_slot, package_name, total_inr, advance_inr, customer_name, customer_phone, payment_status) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            ("SB-1", "test-clinic", "2026-12-16T08:00:00Z", "2026-12-16", "10:00 AM", "Consult", 500, 150, "Asha", "9876543210", "awaiting_upi"),
+            "INSERT INTO bookings (id, slug, created_at, booking_date, time_slot, package_name, total_inr, advance_inr, customer_name, customer_phone, payment_status, hold_expires_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ("SB-1", "test-clinic", "2026-12-16T08:00:00Z", "2026-12-16", "10:00 AM", "Consult", 500, 150, "Asha", "9876543210", "awaiting_upi", "2026-12-16T08:10:00Z"),
         )
 
-        # Same active slot on same date/slug MUST raise IntegrityError
+        # Second concurrent buyer cannot steal an active held slot
         with self.assertRaises(sqlite3.IntegrityError):
             conn.execute(
-                "INSERT INTO bookings (id, slug, created_at, booking_date, time_slot, package_name, total_inr, advance_inr, customer_name, customer_phone, payment_status) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ("SB-2", "test-clinic", "2026-12-16T08:05:00Z", "2026-12-16", "10:00 AM", "Consult", 500, 150, "Vikram", "9876543211", "awaiting_upi"),
+                "INSERT INTO bookings (id, slug, created_at, booking_date, time_slot, package_name, total_inr, advance_inr, customer_name, customer_phone, payment_status, hold_expires_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ("SB-2", "test-clinic", "2026-12-16T08:05:00Z", "2026-12-16", "10:00 AM", "Consult", 500, 150, "Vikram", "9876543211", "awaiting_upi", "2026-12-16T08:15:00Z"),
             )
 
-        # Once cancelled, same slot can be re-booked
-        conn.execute("UPDATE bookings SET payment_status = 'cancelled' WHERE id = 'SB-1'")
+        # Once hold expires, slot frees up cleanly for the next user
+        conn.execute("UPDATE bookings SET payment_status = 'expired' WHERE id = 'SB-1'")
         conn.execute(
-            "INSERT INTO bookings (id, slug, created_at, booking_date, time_slot, package_name, total_inr, advance_inr, customer_name, customer_phone, payment_status) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            ("SB-3", "test-clinic", "2026-12-16T08:10:00Z", "2026-12-16", "10:00 AM", "Consult", 500, 150, "Vikram", "9876543211", "utr_submitted"),
+            "INSERT INTO bookings (id, slug, created_at, booking_date, time_slot, package_name, total_inr, advance_inr, customer_name, customer_phone, payment_status, hold_expires_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ("SB-3", "test-clinic", "2026-12-16T08:11:00Z", "2026-12-16", "10:00 AM", "Consult", 500, 150, "Vikram", "9876543211", "utr_submitted", ""),
         )
-        count = conn.execute("SELECT COUNT(*) FROM bookings WHERE payment_status != 'cancelled'").fetchone()[0]
+        count = conn.execute("SELECT COUNT(*) FROM bookings WHERE payment_status NOT IN ('cancelled', 'expired')").fetchone()[0]
         self.assertEqual(count, 1)
         conn.close()
 

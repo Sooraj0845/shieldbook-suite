@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Refund &amp; Cancellation Policy</title>
+  <style>
+    :root { --bg: #0b1110; --card: #162320; --text: #f4f1ea; --muted: #9eb0ab; --accent: #10b981; --border: rgba(244, 241, 234, 0.12); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.65; padding: 24px 16px; }
+    .container { max-width: 780px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 32px 28px; }
+    h1 { font-size: 1.75rem; margin-bottom: 6px; color: #fff; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h2 { font-size: 1.15rem; color: var(--accent); margin: 22px 0 8px; }
+    p, li { color: #d6dedb; font-size: 0.96rem; margin-bottom: 10px; }
+    ul { padding-left: 20px; margin-bottom: 12px; }
+    .back-link { display: inline-block; margin-bottom: 16px; color: var(--accent); text-decoration: none; font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="book.html" id="back-link" class="back-link">&larr; Back</a>
+    <h1>Refund &amp; Cancellation Policy</h1>
+    <p class="meta">Effective Date: <span id="effDate"></span> &bull; <strong class="bizName">Our Business</strong> (<span class="bizCity">India</span>)</p>
+
+    <p>At <strong class="bizName">Our Business</strong>, we reserve dedicated staff and time slots exclusively for confirmed appointments. Please review our cancellation, rescheduling, and refund terms below before paying a UPI slot advance.</p>
+
+    <h2>1. Free Rescheduling</h2>
+    <p>You may reschedule your appointment once at no extra charge by notifying us on WhatsApp at <strong id="bizWa">our official number</strong> at least <strong>4 hours prior</strong> to your scheduled slot time, subject to slot availability.</p>
+
+    <h2>2. Cancellation &amp; Refund Eligibility</h2>
+    <ul>
+      <li><strong>Cancelled 4+ Hours Before Slot:</strong> Eligible for a 100% refund of the UPI booking advance or full credit toward a future visit.</li>
+      <li><strong>Cancelled Within 4 Hours of Slot / No-Show:</strong> The booking advance is non-refundable, as the reserved slot cannot typically be reassigned at short notice.</li>
+      <li><strong>Cancellation by <span class="bizName">Our Business</span>:</strong> If we need to cancel or reschedule due to unforeseen operational reasons, you will receive a 100% refund or priority rescheduling as preferred.</li>
+    </ul>
+
+    <h2>3. Failed or Duplicate UPI Transactions</h2>
+    <p>If money is debited from your bank account due to a network error without slot confirmation, or if you accidentally pay twice for the same booking, share both 12-digit UTR numbers with us on WhatsApp. Verified duplicate payments are refunded in full.</p>
+
+    <h2>4. Refund Processing Timeline</h2>
+    <p>Approved refunds are processed back to your original UPI ID / bank account within <strong>3 to 5 business days</strong> after UTR verification.</p>
+  </div>
+
+  <script>
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      var biz = p.get("biz") || "Our Business";
+      var city = p.get("city") || "India";
+      var waRaw = (p.get("wa") || "").replace(/\D/g, "");
+      var waDisplay = (waRaw && waRaw !== "919999999999") ? ("+" + waRaw) : "our official WhatsApp desk";
+      document.querySelectorAll(".bizName").forEach(function (el) { el.textContent = biz; });
+      document.querySelectorAll(".bizCity").forEach(function (el) { el.textContent = city; });
+      document.getElementById("bizWa").textContent = waDisplay;
+      document.getElementById("effDate").textContent = new Date().toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" });
+      document.getElementById("back-link").href = "book.html" + window.location.search;
+    })();
+  </script>
+</body>
+</html>

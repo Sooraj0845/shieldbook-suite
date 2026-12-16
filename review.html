@@ -3,20 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rate Your Experience — ShieldBook QR Review Shield</title>
+  <title>Share Your Feedback — Customer Care</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" id="brand-home" href="index.html">
-      <span class="brand-mark">S</span>
-      <span id="top-biz-name">ShieldBook</span>
+      <span class="brand-mark" id="brand-letter">S</span>
+      <span id="top-biz-name">Customer Feedback</span>
     </a>
     <nav class="nav-links" id="nav-links">
-      <a class="nav-pill" data-page="index.html" href="index.html">Overview</a>
-      <a class="nav-pill active" data-page="review.html" href="review.html">1. Review Shield</a>
-      <a class="nav-pill" data-page="book.html" href="book.html">2. Slot + UPI Book</a>
-      <a class="nav-pill" data-page="admin.html" href="admin.html">Owner Dashboard</a>
+      <a class="nav-pill active" data-page="review.html" href="review.html">Rate Experience</a>
+      <a class="nav-pill" data-page="book.html" href="book.html">Book Slot</a>
+      <a class="nav-pill hidden" id="nav-admin-link" data-page="admin.html" href="admin.html">Owner Dashboard</a>
     </nav>
   </header>
 
@@ -24,7 +23,7 @@
     <section class="card" style="text-align:center;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
         <span class="eyebrow" id="niche-badge">Verified Guest Feedback</span>
-        <span class="badge-mode" id="mode-badge">SANDBOX DEMO</span>
+        <span class="badge-mode hidden" id="mode-badge">LOCAL PREVIEW</span>
       </div>
 
       <h1 id="biz-title" style="font-size:1.9rem;">SmileCraft Dental &amp; Skin Studio</h1>
@@ -52,14 +51,14 @@
         <textarea id="pos-draft" rows="3"></textarea>
       </div>
       <div class="form-group">
-        <label class="field-label" for="pos-name">Your Name (optional, logged for reward/follow-up):</label>
-        <input id="pos-name" type="text" placeholder="e.g. Priya Verma">
+        <label class="field-label" for="pos-name">Your Name (optional):</label>
+        <input id="pos-name" type="text" placeholder="e.g. Ananya Verma">
       </div>
       <button type="button" class="btn btn-primary btn-block" id="btn-google-redirect">
         Copy Review &amp; Open Google Maps ★
       </button>
       <p class="muted" style="font-size:0.8rem; margin:10px 0 0; text-align:center;">
-        Copies your draft to clipboard, logs the visit, and opens Google Maps review box.
+        Copies your draft to clipboard and opens Google Maps review box.
       </p>
     </section>
 
@@ -70,44 +69,58 @@
       </span>
       <h2 style="font-size:1.35rem;">We want to make this right today.</h2>
       <p class="muted" style="margin-top:0;">
-        Your feedback goes privately straight to the owner—not lost in a public portal—so our manager can resolve it personally.
+        Your feedback goes privately straight to management so our team can resolve it with you personally.
       </p>
 
-      <form id="escalation-form">
+      <form id="escalation-form" novalidate>
         <div class="form-group">
-          <label class="field-label" for="neg-name">Your Name</label>
+          <label class="field-label" for="neg-name">Your Full Name</label>
           <input id="neg-name" type="text" required placeholder="e.g. Rohan Kumar">
+          <div class="field-error hidden" id="err-neg-name"></div>
         </div>
         <div class="form-group">
-          <label class="field-label" for="neg-phone">WhatsApp / Phone Number (for resolution update)</label>
-          <input id="neg-phone" type="tel" required placeholder="10-digit mobile number">
+          <label class="field-label" for="neg-phone">10-Digit WhatsApp / Mobile Number</label>
+          <input id="neg-phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="e.g. 9876543210">
+          <div class="field-error hidden" id="err-neg-phone"></div>
         </div>
         <div class="form-group">
           <label class="field-label" for="neg-msg">What went wrong or could be better?</label>
-          <textarea id="neg-msg" rows="3" required placeholder="Wait time, staff behavior, pricing clarity, quality..."></textarea>
+          <textarea id="neg-msg" rows="3" required placeholder="Wait time, staff behavior, pricing clarity, service quality..."></textarea>
+          <div class="field-error hidden" id="err-neg-msg"></div>
         </div>
         <button type="submit" class="btn btn-primary btn-block" id="btn-submit-escalation">
-          Send Private Feedback to Owner
+          Send Private Feedback to Management
         </button>
       </form>
     </section>
 
     <!-- Confirmation Banner -->
     <section class="card hidden" id="done-panel" style="margin-top:16px; text-align:center;">
-      <h2 id="done-title">Thank you for helping us improve!</h2>
+      <h2 id="done-title">Thank you for your feedback!</h2>
       <p class="muted" id="done-sub"></p>
       <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
-        <a class="btn btn-wa hidden" id="btn-escalate-wa" target="_blank" rel="noopener">Notify Owner Directly on WhatsApp</a>
-        <a class="btn btn-outline" id="btn-go-dashboard" href="admin.html">View Live in Owner Dashboard →</a>
+        <a class="btn btn-wa hidden" id="btn-escalate-wa" target="_blank" rel="noopener">Notify Management on WhatsApp</a>
+        <a class="btn btn-outline hidden" id="btn-go-dashboard" href="admin.html">View in Owner Dashboard →</a>
       </div>
     </section>
   </main>
+
+  <footer class="site-footer no-print">
+    <div style="margin-bottom:6px;">
+      <a class="legal-link" href="privacy.html">Privacy Policy</a> &bull;
+      <a class="legal-link" href="terms.html">Terms &amp; Conditions</a> &bull;
+      <a class="legal-link" href="refund.html">Refund Policy</a>
+    </div>
+    <div>Powered by ShieldBook Care Desk</div>
+  </footer>
 
   <script src="assets/store.js"></script>
   <script>
     (function () {
       var tenant = ShieldStore.getTenant();
       var qs = ShieldStore.buildQueryString(tenant);
+      var adminMode = ShieldStore.isAdminMode();
+      var cfgWarn = ShieldStore.isPlaceholderConfig(tenant);
       var selectedRating = 0;
       var selectedChips = [];
 
@@ -115,17 +128,26 @@
         var base = a.getAttribute('data-page') || a.getAttribute('href').split('?')[0];
         a.href = base + qs;
       });
+      document.querySelectorAll('.legal-link').forEach(function (a) {
+        a.href = a.getAttribute('href') + window.location.search;
+      });
 
+      document.getElementById('brand-letter').textContent = (tenant.businessName || 'S').charAt(0).toUpperCase();
       document.getElementById('top-biz-name').textContent = tenant.businessName;
       document.getElementById('biz-title').textContent = tenant.businessName;
       document.getElementById('biz-city').textContent = tenant.city;
       document.getElementById('niche-badge').textContent =
         (ShieldStore.PRESETS[tenant.niche] ? ShieldStore.PRESETS[tenant.niche].label : 'Guest Feedback');
 
-      var badge = document.getElementById('mode-badge');
-      if (tenant.apiUrl) {
-        badge.textContent = 'LIVE CLOUD DB';
-        badge.classList.add('cloud');
+      if (adminMode) {
+        document.getElementById('nav-admin-link').classList.remove('hidden');
+        document.getElementById('btn-go-dashboard').classList.remove('hidden');
+        var badge = document.getElementById('mode-badge');
+        badge.classList.remove('hidden');
+        if (tenant.apiUrl) {
+          badge.textContent = 'LIVE CLOUD DB';
+          badge.classList.add('cloud');
+        }
       }
 
       function rebuildDraft() {
@@ -155,9 +177,9 @@
       });
 
       var captions = {
-        1: '1★ — Very dissatisfied (Routed privately to owner)',
-        2: '2★ — Needs improvement (Routed privately to owner)',
-        3: '3★ — Okay, could be better (Routed privately to owner)',
+        1: '1★ — Very dissatisfied (Routed privately to management)',
+        2: '2★ — Needs improvement (Routed privately to management)',
+        3: '3★ — Okay, could be better (Routed privately to management)',
         4: '4★ — Great experience! (Google Review ready)',
         5: '5★ — Loved it! (Google Review ready)'
       };
@@ -196,9 +218,9 @@
         }).then(function (saved) {
           document.getElementById('positive-panel').classList.add('hidden');
           document.getElementById('done-panel').classList.remove('hidden');
-          document.getElementById('done-title').textContent = 'Review Draft Copied & Logged (' + saved.id + ')';
+          document.getElementById('done-title').textContent = 'Review Draft Copied (' + saved.id + ')';
           document.getElementById('done-sub').innerHTML =
-            'Opening Google Maps now. If popup was blocked, click below:<br><a href="' +
+            'Opening Google Maps now. If popup was blocked, tap below:<br><a href="' +
             ShieldStore.escapeHtml(tenant.gmapUrl) +
             '" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline;">Open Google Maps Review Page →</a>';
           window.open(tenant.gmapUrl, '_blank', 'noopener');
@@ -207,11 +229,29 @@
         });
       });
 
+      function setErr(id, msg) {
+        var el = document.getElementById(id);
+        if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+        else { el.textContent = ''; el.classList.add('hidden'); }
+      }
+
       document.getElementById('escalation-form').addEventListener('submit', function (e) {
         e.preventDefault();
+        setErr('err-neg-name', '');
+        setErr('err-neg-phone', '');
+        setErr('err-neg-msg', '');
+
         var name = document.getElementById('neg-name').value.trim();
-        var phone = document.getElementById('neg-phone').value.trim();
+        var phoneRaw = document.getElementById('neg-phone').value.trim();
+        var validPhone = ShieldStore.validateIndianMobile(phoneRaw);
         var msg = document.getElementById('neg-msg').value.trim();
+
+        var hasErr = false;
+        if (name.length < 2) { setErr('err-neg-name', 'Enter your full name (minimum 2 characters).'); hasErr = true; }
+        if (!validPhone) { setErr('err-neg-phone', 'Enter a valid 10-digit Indian mobile number (starts with 6-9).'); hasErr = true; }
+        if (msg.length < 5) { setErr('err-neg-msg', 'Please share a brief note so we can resolve this.'); hasErr = true; }
+        if (hasErr) return;
+
         var submitBtn = document.getElementById('btn-submit-escalation');
         submitBtn.disabled = true;
         submitBtn.textContent = 'Saving priority ticket...';
@@ -220,25 +260,27 @@
           rating: selectedRating || 2,
           tags: ['Private Escalation'],
           customerName: name,
-          customerPhone: phone,
+          customerPhone: validPhone,
           message: msg
         }).then(function (saved) {
           document.getElementById('negative-panel').classList.add('hidden');
           document.getElementById('done-panel').classList.remove('hidden');
-          document.getElementById('done-title').textContent = 'Priority Ticket Saved: ' + saved.id;
+          document.getElementById('done-title').textContent = 'Priority Ticket Logged: ' + saved.id;
           document.getElementById('done-sub').textContent =
-            'Logged directly in the Owner Dashboard (kept private off public maps). Our manager will reach out on ' + phone + '.';
+            'Your concern has been routed privately to our management team. We will follow up on ' + validPhone + '.';
 
-          var waBtn = document.getElementById('btn-escalate-wa');
-          var waText = 'Private Priority Feedback (' + saved.id + ') for ' + tenant.businessName +
-            '\nRating: ' + selectedRating + '★\nCustomer: ' + name + ' (' + phone + ')\nIssue: ' + msg;
-          waBtn.href = 'https://wa.me/' + tenant.ownerWa + '?text=' + encodeURIComponent(waText);
-          waBtn.classList.remove('hidden');
+          if (!cfgWarn.waPlaceholder) {
+            var waBtn = document.getElementById('btn-escalate-wa');
+            var waText = 'Private Priority Feedback (' + saved.id + ') for ' + tenant.businessName +
+              '\nRating: ' + selectedRating + '★\nCustomer: ' + name + ' (' + validPhone + ')\nIssue: ' + msg;
+            waBtn.href = 'https://wa.me/' + tenant.ownerWa + '?text=' + encodeURIComponent(waText);
+            waBtn.classList.remove('hidden');
+          }
         }).catch(function (err) {
           ShieldStore.showToast(err.message);
         }).finally(function () {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Send Private Feedback to Owner';
+          submitBtn.textContent = 'Send Private Feedback to Management';
         });
       });
     })();

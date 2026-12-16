@@ -3,58 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Book Slot &amp; Instant UPI Advance — ShieldBook Suite</title>
+  <title>Book Appointment Slot — Online Booking</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" id="brand-home" href="index.html">
-      <span class="brand-mark">S</span>
-      <span id="top-biz-name">ShieldBook</span>
+      <span class="brand-mark" id="brand-letter">S</span>
+      <span id="top-biz-name">Appointment Portal</span>
     </a>
     <nav class="nav-links" id="nav-links">
-      <a class="nav-pill" data-page="index.html" href="index.html">Overview</a>
-      <a class="nav-pill" data-page="review.html" href="review.html">1. Review Shield</a>
-      <a class="nav-pill active" data-page="book.html" href="book.html">2. Slot + UPI Book</a>
-      <a class="nav-pill" data-page="admin.html" href="admin.html">Owner Dashboard</a>
+      <a class="nav-pill" data-page="review.html" href="review.html">Rate Experience</a>
+      <a class="nav-pill active" data-page="book.html" href="book.html">Book Slot</a>
+      <a class="nav-pill hidden" id="nav-admin-link" data-page="admin.html" href="admin.html">Owner Dashboard</a>
     </nav>
   </header>
 
   <main class="container">
+    <div id="config-warn-banner" class="alert-warn hidden no-print">
+      <strong>Demo Notice:</strong> Business UPI ID or WhatsApp number is not configured on this link yet. Please confirm payment details directly with the business before transferring funds.
+    </div>
+
     <section class="grid-2" id="booking-workspace">
       <!-- Booking Form -->
       <div class="card no-print">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-          <span class="eyebrow">Real Slot Lock • Instant UPI QR</span>
-          <span class="badge-mode" id="mode-badge">SANDBOX DEMO</span>
+          <span class="eyebrow">Online Slot Reservation</span>
+          <span class="badge-mode hidden" id="mode-badge">LOCAL MODE</span>
         </div>
         <h1 id="biz-title" style="font-size:1.75rem;">SmileCraft Dental &amp; Skin Studio</h1>
         <p class="muted" id="biz-city" style="margin-top:0;">Patna</p>
 
-        <form id="booking-form">
+        <form id="booking-form" novalidate>
           <div class="form-group">
             <label class="field-label" for="pkg-select">1. Select Service / Package</label>
             <select id="pkg-select" required></select>
           </div>
 
           <div class="form-group">
-            <label class="field-label" for="book-date">2. Select Date (checks database for occupied slots)</label>
+            <label class="field-label" for="book-date">2. Select Date</label>
             <input id="book-date" type="date" required>
+            <div class="field-error hidden" id="err-date"></div>
           </div>
 
           <div class="form-group">
             <label class="field-label">3. Choose Available Time Slot</label>
             <div class="slot-grid" id="slot-grid"></div>
+            <div class="field-error hidden" id="err-slot"></div>
           </div>
 
           <div class="grid-2">
             <div class="form-group">
               <label class="field-label" for="cust-name">4. Your Full Name</label>
-              <input id="cust-name" type="text" required placeholder="e.g. Neha Singh">
+              <input id="cust-name" type="text" required autocomplete="name" placeholder="e.g. Priya Sharma">
+              <div class="field-error hidden" id="err-cust-name"></div>
             </div>
             <div class="form-group">
-              <label class="field-label" for="cust-phone">5. WhatsApp Number</label>
-              <input id="cust-phone" type="tel" required placeholder="10-digit mobile">
+              <label class="field-label" for="cust-phone">5. 10-Digit Mobile / WhatsApp</label>
+              <input id="cust-phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="e.g. 9876543210">
+              <div class="field-error hidden" id="err-cust-phone"></div>
             </div>
           </div>
 
@@ -63,11 +70,11 @@
               <div class="muted" style="font-size:0.82rem;">Package Total: <strong id="sum-total">₹0</strong></div>
               <div style="font-size:0.95rem; font-weight:700;">Advance to Lock Slot (<span id="sum-pct">30</span>%): <span style="color:var(--emerald);" id="sum-adv">₹0</span></div>
             </div>
-            <div class="mono muted" style="font-size:0.78rem; text-align:right;">Pay via UPI<br>Balance at Visit</div>
+            <div class="mono muted" style="font-size:0.78rem; text-align:right;">10-Min Slot Hold<br>Balance at Visit</div>
           </div>
 
           <button type="submit" class="btn btn-primary btn-block" id="btn-create-booking">
-            Lock Slot &amp; Generate UPI Payment QR →
+            Hold Slot (10 Mins) &amp; Show UPI QR →
           </button>
         </form>
       </div>
@@ -75,68 +82,93 @@
       <!-- Payment QR & Printable PDF Receipt -->
       <div class="card-ivory print-only-target" id="receipt-card">
         <div id="receipt-empty">
-          <span class="eyebrow" style="background:#e6f7f0; color:#065f46; border-color:#a7f3d0;">Instant Receipt Preview</span>
-          <h2 style="margin-top:12px;">Your UPI QR &amp; PDF Invoice appear here</h2>
+          <span class="eyebrow" style="background:#e6f7f0; color:#065f46; border-color:#a7f3d0;">Booking &amp; Receipt</span>
+          <h2 style="margin-top:12px;">Your UPI QR &amp; Booking Receipt appear here</h2>
           <p class="muted">
-            Select a package and open slot on the left to lock your appointment in the database, scan the dynamic exact-amount UPI QR, and download a formal booking receipt.
+            Select a service and open time slot to place a 10-minute payment hold, scan the advance UPI QR, and save your booking receipt.
           </p>
         </div>
 
         <div id="receipt-live" class="hidden">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px solid rgba(20,28,26,0.14); padding-bottom:12px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px solid rgba(20,28,26,0.14); padding-bottom:10px; margin-bottom:12px;">
             <div>
-              <div class="mono" style="font-size:0.74rem; color:#047857; font-weight:700;">OFFICIAL BOOKING &amp; UPI INVOICE</div>
-              <h2 id="inv-biz" style="margin:4px 0 2px; font-size:1.4rem;"></h2>
-              <div class="muted" id="inv-city" style="font-size:0.86rem;"></div>
+              <div class="mono" style="font-size:0.72rem; color:#047857; font-weight:700;">BOOKING &amp; ADVANCE INVOICE</div>
+              <h2 id="inv-biz" style="margin:3px 0 2px; font-size:1.3rem;"></h2>
+              <div class="muted" id="inv-city" style="font-size:0.84rem;"></div>
             </div>
             <div style="text-align:right;">
-              <div class="mono" id="inv-id" style="font-weight:700; font-size:0.88rem;"></div>
-              <div id="inv-status-pill" class="status-pill pill-pending" style="margin-top:4px;">AWAITING UPI</div>
+              <div class="mono" id="inv-id" style="font-weight:700; font-size:0.84rem;"></div>
+              <div id="inv-status-pill" class="status-pill pill-pending" style="margin-top:4px;">10-MIN HOLD • AWAITING UPI</div>
             </div>
           </div>
 
-          <div style="font-size:0.9rem; margin-bottom:14px;">
+          <div style="font-size:0.88rem; margin-bottom:10px;">
             <div><strong>Client:</strong> <span id="inv-cust"></span> (<span id="inv-phone"></span>)</div>
             <div><strong>Service:</strong> <span id="inv-pkg"></span></div>
-            <div><strong>Confirmed Slot:</strong> <span id="inv-slot" class="mono"></span></div>
+            <div><strong>Selected Slot:</strong> <span id="inv-slot" class="mono"></span></div>
           </div>
 
-          <div style="background:#f1f5f3; border-radius:12px; padding:12px; margin-bottom:14px; font-size:0.9rem;">
-            <div style="display:flex; justify-content:space-between;"><span>Total Package Fee</span><strong id="inv-total"></strong></div>
-            <div style="display:flex; justify-content:space-between; color:#047857; margin-top:4px;"><span>Booking Advance Due Now</span><strong id="inv-adv"></strong></div>
-            <div style="display:flex; justify-content:space-between; margin-top:4px; border-top:1px dashed rgba(20,28,26,0.2); padding-top:6px;">
-              <span>Remaining Balance at Visit</span><strong id="inv-bal"></strong>
+          <div style="background:#f1f5f3; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:0.88rem;">
+            <div style="display:flex; justify-content:space-between;"><span>Total Service Fee</span><strong id="inv-total"></strong></div>
+            <div style="display:flex; justify-content:space-between; color:#047857; margin-top:4px;"><span>Advance Due Now</span><strong id="inv-adv"></strong></div>
+            <div style="display:flex; justify-content:space-between; margin-top:4px; border-top:1px dashed rgba(20,28,26,0.2); padding-top:5px;">
+              <span>Balance Payable at Visit</span><strong id="inv-bal"></strong>
             </div>
           </div>
 
-          <div style="text-align:center; margin-bottom:14px;">
+          <div id="hold-timer-banner" class="no-print mono" style="text-align:center; font-size:0.8rem; color:#92400e; background:#fef3c7; padding:6px 10px; border-radius:8px; margin-bottom:10px;">
+            Slot held for 10:00 while you complete UPI advance
+          </div>
+
+          <!-- QR & Pay CTA placed compactly above UTR input for mobile visibility -->
+          <div style="text-align:center; margin-bottom:12px;">
             <div class="qr-box" id="upi-qr-box"></div>
-            <div class="mono muted" style="font-size:0.78rem; margin-top:8px;">
-              Scan via PhonePe / GPay / Paytm • UPI: <strong id="inv-upi-id"></strong>
+            <div class="mono muted" style="font-size:0.78rem; margin-top:6px;">
+              Scan with PhonePe / GPay / Paytm • UPI: <strong id="inv-upi-id"></strong>
+              <button type="button" id="btn-copy-upi" class="no-print" style="margin-left:6px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; padding:2px 7px; font-size:0.74rem; cursor:pointer;">Copy</button>
             </div>
           </div>
 
           <div class="no-print">
-            <div class="form-group">
-              <label class="field-label" for="utr-input">Paid? Enter 12-digit UPI UTR / Ref ID to verify:</label>
-              <div style="display:flex; gap:8px;">
-                <input id="utr-input" type="text" placeholder="e.g. 434918273612">
-                <button type="button" class="btn btn-primary btn-sm" id="btn-save-utr">Submit UTR</button>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+              <a class="btn btn-primary btn-block" id="btn-upi-deep" href="#">Open UPI App &amp; Pay Advance</a>
+              <div class="muted" style="font-size:0.74rem; text-align:center;">
+                If your UPI app blocks intent links, scan the QR above directly or copy the Merchant UPI ID.
               </div>
             </div>
 
+            <div class="form-group" style="border-top:1px solid rgba(20,28,26,0.12); padding-top:10px;">
+              <label class="field-label" for="utr-input">Paid? Enter exact 12-digit UPI UTR / Ref ID:</label>
+              <div style="display:flex; gap:8px;">
+                <input id="utr-input" type="text" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" placeholder="12-digit UTR (e.g. 434918273612)">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-utr">Submit UTR</button>
+              </div>
+              <div class="field-error hidden" id="err-utr"></div>
+            </div>
+
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <a class="btn btn-primary btn-block" id="btn-upi-deep" href="#">Open UPI App &amp; Pay Advance</a>
-              <a class="btn btn-wa btn-block" id="btn-wa-ticket" target="_blank" rel="noopener">Send Booking Receipt on WhatsApp</a>
+              <a class="btn btn-wa btn-block" id="btn-wa-ticket" target="_blank" rel="noopener">Notify Business on WhatsApp</a>
               <button type="button" class="btn btn-outline btn-block" style="color:#141c1a; border-color:rgba(20,28,26,0.28);" id="btn-print-pdf">
                 Download / Print PDF Receipt
               </button>
+              <div class="muted" style="font-size:0.73rem; text-align:center;">
+                Booking &amp; UTR are recorded in the business ledger. Final confirmation is verified against the business's UPI statement.
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
   </main>
+
+  <footer class="site-footer no-print">
+    <div style="margin-bottom:6px;">
+      <a class="legal-link" href="privacy.html">Privacy Policy</a> &bull;
+      <a class="legal-link" href="terms.html">Terms &amp; Conditions</a> &bull;
+      <a class="legal-link" href="refund.html">Refund Policy</a>
+    </div>
+    <div>Powered by ShieldBook Booking Desk</div>
+  </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="assets/qr.js"></script>
@@ -145,23 +177,40 @@
     (function () {
       var tenant = ShieldStore.getTenant();
       var qs = ShieldStore.buildQueryString(tenant);
+      var adminMode = ShieldStore.isAdminMode();
       var selectedSlot = '';
       var activeBooking = null;
+      var holdTimerId = null;
 
       document.querySelectorAll('#nav-links a[data-page], #brand-home').forEach(function (a) {
         var base = a.getAttribute('data-page') || a.getAttribute('href').split('?')[0];
         a.href = base + qs;
       });
+      document.querySelectorAll('.legal-link').forEach(function (a) {
+        a.href = a.getAttribute('href') + window.location.search;
+      });
 
+      document.getElementById('brand-letter').textContent = (tenant.businessName || 'S').charAt(0).toUpperCase();
       document.getElementById('top-biz-name').textContent = tenant.businessName;
       document.getElementById('biz-title').textContent = tenant.businessName;
       document.getElementById('biz-city').textContent = tenant.city;
       document.getElementById('sum-pct').textContent = tenant.advancePercent;
 
-      var badge = document.getElementById('mode-badge');
-      if (tenant.apiUrl) {
-        badge.textContent = 'LIVE CLOUD DB';
-        badge.classList.add('cloud');
+      if (adminMode) {
+        document.getElementById('nav-admin-link').classList.remove('hidden');
+        var badge = document.getElementById('mode-badge');
+        badge.classList.remove('hidden');
+        if (tenant.apiUrl) {
+          badge.textContent = 'LIVE CLOUD DB';
+          badge.classList.add('cloud');
+        } else {
+          badge.textContent = 'LOCAL PREVIEW';
+        }
+      }
+
+      var cfgWarn = ShieldStore.isPlaceholderConfig(tenant);
+      if (cfgWarn.any) {
+        document.getElementById('config-warn-banner').classList.remove('hidden');
       }
 
       var pkgSelect = document.getElementById('pkg-select');
@@ -190,34 +239,94 @@
       dateEl.min = ShieldStore.todayIso();
       dateEl.value = ShieldStore.todayIso();
 
+      function clearFieldError(id) {
+        var el = document.getElementById(id);
+        if (el) { el.textContent = ''; el.classList.add('hidden'); }
+      }
+
+      function setFieldError(id, msg) {
+        var el = document.getElementById(id);
+        if (el) { el.textContent = msg; el.classList.remove('hidden'); }
+      }
+
       function loadSlots() {
         selectedSlot = '';
+        clearFieldError('err-slot');
         var grid = document.getElementById('slot-grid');
-        grid.innerHTML = '<div class="muted" style="grid-column:1/-1;font-size:0.84rem;">Checking database for open slots...</div>';
-        ShieldStore.getBookedSlots(tenant, dateEl.value).then(function (booked) {
+        if (ShieldStore.isPastDate(dateEl.value)) {
+          setFieldError('err-date', 'Past dates cannot be booked. Select today or a future date.');
+          grid.innerHTML = '';
+          return;
+        }
+        clearFieldError('err-date');
+        grid.innerHTML = '<div class="muted" style="grid-column:1/-1;font-size:0.84rem;">Loading available slots...</div>';
+
+        ShieldStore.getSlotStateMap(tenant, dateEl.value).then(function (stateMap) {
           grid.innerHTML = '';
           tenant.slots.forEach(function (slot) {
-            var isTaken = booked.indexOf(slot) !== -1;
+            var info = stateMap[slot];
+            var elapsed = ShieldStore.isSlotElapsedToday(slot, dateEl.value);
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'slot-btn';
-            btn.disabled = isTaken;
-            btn.textContent = isTaken ? slot + ' (Booked)' : slot;
-            btn.addEventListener('click', function () {
-              selectedSlot = slot;
-              document.querySelectorAll('#slot-grid .slot-btn').forEach(function (b) {
-                b.classList.toggle('selected', b === btn);
+
+            if (info && info.state === 'booked') {
+              btn.disabled = true;
+              btn.textContent = slot + ' (Booked)';
+            } else if (info && info.state === 'held') {
+              btn.disabled = true;
+              btn.classList.add('slot-held');
+              btn.textContent = slot + ' (Held ' + info.minsLeft + 'm)';
+            } else if (elapsed) {
+              btn.disabled = true;
+              btn.textContent = slot + ' (Passed)';
+            } else {
+              btn.textContent = slot;
+              btn.addEventListener('click', function () {
+                if (btn.disabled) return;
+                selectedSlot = slot;
+                clearFieldError('err-slot');
+                document.querySelectorAll('#slot-grid .slot-btn').forEach(function (b) {
+                  b.classList.toggle('selected', b === btn);
+                });
               });
-            });
+            }
             grid.appendChild(btn);
           });
         }).catch(function (err) {
-          grid.innerHTML = '<div class="muted">Failed to check slots: ' + ShieldStore.escapeHtml(err.message) + '</div>';
+          grid.innerHTML = '<div class="muted">Could not check availability: ' + ShieldStore.escapeHtml(err.message) + '</div>';
         });
       }
 
       dateEl.addEventListener('change', loadSlots);
       loadSlots();
+
+      function startHoldCountdown(expiresIso) {
+        if (holdTimerId) clearInterval(holdTimerId);
+        var banner = document.getElementById('hold-timer-banner');
+        function tick() {
+          if (!activeBooking || activeBooking.paymentStatus !== 'awaiting_upi') {
+            banner.classList.add('hidden');
+            clearInterval(holdTimerId);
+            return;
+          }
+          var diffSec = Math.max(0, Math.floor((Date.parse(expiresIso) - Date.now()) / 1000));
+          if (diffSec <= 0) {
+            banner.textContent = '10-minute payment hold expired — please pick an open slot again.';
+            document.getElementById('inv-status-pill').textContent = 'HOLD EXPIRED';
+            document.getElementById('inv-status-pill').className = 'status-pill pill-open';
+            clearInterval(holdTimerId);
+            loadSlots();
+            return;
+          }
+          var mm = String(Math.floor(diffSec / 60)).padStart(2, '0');
+          var ss = String(diffSec % 60).padStart(2, '0');
+          banner.classList.remove('hidden');
+          banner.textContent = 'Slot held for ' + mm + ':' + ss + ' while you complete UPI advance';
+        }
+        tick();
+        holdTimerId = setInterval(tick, 1000);
+      }
 
       function renderReceipt(b) {
         activeBooking = b;
@@ -236,48 +345,108 @@
         document.getElementById('inv-adv').textContent = '₹' + b.advanceInr.toLocaleString('en-IN');
         document.getElementById('inv-bal').textContent = '₹' + balance.toLocaleString('en-IN');
         document.getElementById('inv-upi-id').textContent = tenant.upiId;
+        document.getElementById('utr-input').value = b.utrRef || '';
+        clearFieldError('err-utr');
 
         var pill = document.getElementById('inv-status-pill');
         if (b.paymentStatus === 'paid_verified') {
           pill.textContent = 'PAID & VERIFIED';
           pill.className = 'status-pill pill-resolved';
+          document.getElementById('hold-timer-banner').classList.add('hidden');
         } else if (b.paymentStatus === 'utr_submitted') {
-          pill.textContent = 'UTR SUBMITTED';
+          pill.textContent = 'UTR SUBMITTED (PENDING VERIFICATION)';
           pill.className = 'status-pill pill-pending';
+          document.getElementById('hold-timer-banner').classList.add('hidden');
         } else {
-          pill.textContent = 'AWAITING UPI';
+          pill.textContent = '10-MIN HOLD • AWAITING UPI';
           pill.className = 'status-pill pill-pending';
+          if (b.holdExpiresAt) startHoldCountdown(b.holdExpiresAt);
         }
 
         var upiUri = ShieldQR.buildUpiUri({
           upiId: tenant.upiId,
           businessName: tenant.businessName,
           amountInr: b.advanceInr,
-          note: b.id + ' Slot Advance'
+          note: b.id + ' Advance'
         });
         ShieldQR.renderQrSvg(document.getElementById('upi-qr-box'), upiUri, 5);
-        document.getElementById('btn-upi-deep').href = upiUri;
 
-        var waMsg = 'Booking Confirmed: ' + b.id + '\nBusiness: ' + tenant.businessName +
-          '\nService: ' + b.packageName + '\nSlot: ' + b.date + ' at ' + b.timeSlot +
-          '\nClient: ' + b.customerName + ' (' + b.customerPhone + ')' +
-          '\nAdvance Due: ₹' + b.advanceInr + ' (UPI: ' + tenant.upiId + ')' +
-          (b.utrRef ? '\nUTR Ref: ' + b.utrRef : '');
-        document.getElementById('btn-wa-ticket').href =
-          'https://wa.me/' + tenant.ownerWa + '?text=' + encodeURIComponent(waMsg);
+        var deepBtn = document.getElementById('btn-upi-deep');
+        if (cfgWarn.upiPlaceholder) {
+          deepBtn.href = '#';
+          deepBtn.textContent = 'UPI Not Configured (Preview Only)';
+          deepBtn.onclick = function (ev) {
+            ev.preventDefault();
+            ShieldStore.showToast('Merchant UPI ID is set to demo default (merchant@upi). Configure a real UPI ID first.');
+          };
+        } else {
+          deepBtn.href = upiUri;
+          deepBtn.onclick = null;
+          deepBtn.textContent = 'Open UPI App & Pay ₹' + b.advanceInr.toLocaleString('en-IN');
+        }
+
+        var waBtn = document.getElementById('btn-wa-ticket');
+        if (cfgWarn.waPlaceholder) {
+          waBtn.href = '#';
+          waBtn.textContent = 'WhatsApp Number Not Configured (Preview)';
+          waBtn.onclick = function (ev) {
+            ev.preventDefault();
+            ShieldStore.showToast('Owner WhatsApp number is not configured on this link yet.');
+          };
+        } else {
+          var statusNote = b.utrRef
+            ? ('UTR Submitted: ' + b.utrRef + ' (Pending Owner Verification)')
+            : 'Status: 10-Min Hold (Awaiting UPI)';
+          var waMsg = 'Booking Reference: ' + b.id + '\nBusiness: ' + tenant.businessName +
+            '\nService: ' + b.packageName + '\nSlot: ' + b.date + ' at ' + b.timeSlot +
+            '\nClient: ' + b.customerName + ' (' + b.customerPhone + ')' +
+            '\nAdvance: ₹' + b.advanceInr + '\n' + statusNote +
+            '\n(Please verify UTR in UPI app & ledger)';
+          waBtn.href = 'https://wa.me/' + tenant.ownerWa + '?text=' + encodeURIComponent(waMsg);
+          waBtn.onclick = null;
+          waBtn.textContent = 'Notify Business on WhatsApp';
+        }
       }
 
       document.getElementById('booking-form').addEventListener('submit', function (e) {
         e.preventDefault();
-        if (!selectedSlot) {
-          ShieldStore.showToast('Please select an available time slot first.');
-          return;
+        clearFieldError('err-date');
+        clearFieldError('err-slot');
+        clearFieldError('err-cust-name');
+        clearFieldError('err-cust-phone');
+
+        var hasErr = false;
+        var custName = document.getElementById('cust-name').value.trim();
+        var custPhoneRaw = document.getElementById('cust-phone').value.trim();
+        var validPhone = ShieldStore.validateIndianMobile(custPhoneRaw);
+
+        if (ShieldStore.isPastDate(dateEl.value)) {
+          setFieldError('err-date', 'Please choose today or a future date.');
+          hasErr = true;
         }
+        if (!selectedSlot) {
+          setFieldError('err-slot', 'Please choose an available time slot.');
+          hasErr = true;
+        } else if (ShieldStore.isSlotElapsedToday(selectedSlot, dateEl.value)) {
+          setFieldError('err-slot', 'Selected time slot has passed. Pick an upcoming slot.');
+          loadSlots();
+          hasErr = true;
+        }
+        if (custName.length < 2) {
+          setFieldError('err-cust-name', 'Enter your full name (minimum 2 characters).');
+          hasErr = true;
+        }
+        if (!validPhone) {
+          setFieldError('err-cust-phone', 'Enter a valid 10-digit Indian mobile number (starts with 6-9).');
+          hasErr = true;
+        }
+        if (hasErr) return;
+
         var pkg = currentPkg();
         var adv = Math.round((pkg.price * tenant.advancePercent) / 100);
         var btn = document.getElementById('btn-create-booking');
         btn.disabled = true;
-        btn.textContent = 'Locking slot in database...';
+        btn.textContent = 'Reserving slot...';
 
         ShieldStore.createBooking(tenant, {
           date: dateEl.value,
@@ -286,32 +455,49 @@
           packageName: pkg.name,
           totalInr: pkg.price,
           advanceInr: adv,
-          customerName: document.getElementById('cust-name').value.trim(),
-          customerPhone: document.getElementById('cust-phone').value.trim()
+          customerName: custName,
+          customerPhone: validPhone
         }).then(function (saved) {
           renderReceipt(saved);
           loadSlots();
-          ShieldStore.showToast('Slot locked (' + saved.id + ')! UPI QR ready.');
+          ShieldStore.showToast('Slot held for 10 mins (' + saved.id + '). Complete UPI advance below.');
         }).catch(function (err) {
           ShieldStore.showToast(err.message);
           loadSlots();
         }).finally(function () {
           btn.disabled = false;
-          btn.textContent = 'Lock Slot & Generate UPI Payment QR →';
+          btn.textContent = 'Hold Slot (10 Mins) & Show UPI QR →';
         });
       });
 
       document.getElementById('btn-save-utr').addEventListener('click', function () {
         if (!activeBooking) return;
-        var utr = document.getElementById('utr-input').value.trim();
-        if (!utr) { ShieldStore.showToast('Enter your UPI transaction / UTR reference.'); return; }
-        ShieldStore.updateRecordStatus(tenant, 'booking', activeBooking.id, 'utr_submitted', { utrRef: utr })
+        clearFieldError('err-utr');
+        var utrVal = document.getElementById('utr-input').value.trim();
+        var btn = document.getElementById('btn-save-utr');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+
+        ShieldStore.submitBookingUtr(tenant, activeBooking.id, utrVal)
           .then(function () {
-            activeBooking.utrRef = utr;
+            activeBooking.utrRef = utrVal;
             activeBooking.paymentStatus = 'utr_submitted';
             renderReceipt(activeBooking);
-            ShieldStore.showToast('UTR reference saved & added to WhatsApp ticket.');
+            loadSlots();
+            ShieldStore.showToast('12-digit UTR logged! Status: Pending Owner Verification.');
+          })
+          .catch(function (err) {
+            setFieldError('err-utr', err.message);
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'Submit UTR';
           });
+      });
+
+      document.getElementById('btn-copy-upi').addEventListener('click', function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(tenant.upiId);
+        ShieldStore.showToast('Copied UPI ID: ' + tenant.upiId);
       });
 
       document.getElementById('btn-print-pdf').addEventListener('click', function () {
