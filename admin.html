@@ -469,14 +469,30 @@
 
       document.getElementById('prospect-form').addEventListener('submit', function (e) {
         e.preventDefault();
+        var bizName = document.getElementById('pr-biz').value.trim();
+        var cityVal = document.getElementById('pr-city').value.trim();
+        var waRaw = document.getElementById('pr-wa').value.trim();
+        var upiVal = document.getElementById('pr-upi').value.trim();
+        if (bizName.length < 2 || cityVal.length < 2) {
+          ShieldStore.showToast('Enter a valid Business Name and City.');
+          return;
+        }
+        if (!ShieldStore.validateIndianMobile(waRaw)) {
+          ShieldStore.showToast('Enter a valid 10-digit Indian WhatsApp number (starts with 6-9).');
+          return;
+        }
+        if (!/^[\w.\-]+@[\w.\-]+$/.test(upiVal)) {
+          ShieldStore.showToast('Enter a valid UPI ID format (e.g. name@okbizaxis).');
+          return;
+        }
         var nextNiche = document.getElementById('pr-niche').value;
         var basePreset = ShieldStore.PRESETS[nextNiche] || ShieldStore.PRESETS.clinic;
         tenant = ShieldStore.saveTenant({
           niche: nextNiche,
-          businessName: document.getElementById('pr-biz').value.trim(),
-          city: document.getElementById('pr-city').value.trim(),
-          ownerWa: document.getElementById('pr-wa').value.trim(),
-          upiId: document.getElementById('pr-upi').value.trim(),
+          businessName: bizName,
+          city: cityVal,
+          ownerWa: waRaw,
+          upiId: upiVal,
           gmapUrl: document.getElementById('pr-gmap').value.trim(),
           apiUrl: document.getElementById('pr-api').value.trim(),
           advancePercent: basePreset.advancePercent,

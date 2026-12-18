@@ -497,6 +497,13 @@
     if (!cleanUtr) {
       return Promise.reject(new Error('Enter a valid 12-digit numeric UPI UTR / Transaction Reference ID.'));
     }
+    if (!tenant.apiUrl) {
+      var db = readLocalDb(tenant);
+      var target = (db.bookings || []).find(function (b) { return b.id === bookingId; });
+      if (!target || target.paymentStatus === 'expired' || target.paymentStatus === 'cancelled') {
+        return Promise.reject(new Error('This 10-minute slot hold has expired or been cancelled. Please select an open slot again.'));
+      }
+    }
     return updateRecordStatus(tenant, 'booking', bookingId, 'utr_submitted', { utrRef: cleanUtr });
   }
 

@@ -133,13 +133,19 @@ export default {
       }
 
       if (p.action === 'updateBooking') {
+        await expireStaleHolds(env);
         if (p.utrRef) {
           const cleanUtr = String(p.utrRef).trim();
           if (!/^\d{12}$/.test(cleanUtr)) {
             return json({ ok: false, error: 'UTR must be strictly 12 numeric digits.' }, 400);
           }
-          await env.DB.prepare(`UPDATE bookings SET payment_status = 'utr_submitted', utr_ref = ? WHERE id = ?`)
-            .bind(cleanUtr, p.id).run();
+          const res = await env.DB.prepare(
+            `UPDATE bookings SET payment_status = 'utr_submitted', utr_ref = ?
+             WHERE id = ? AND payment_status NOT IN ('expired', 'cancelled')`
+          ).bind(cleanUtr, p.id).run();
+          if (!res.meta || res.meta.changes === 0) {
+            return json({ ok: false, error: 'This slot hold has expired or been cancelled.' }, 409);
+          }
         } else {
           await env.DB.prepare(`UPDATE bookings SET payment_status = ? WHERE id = ?`).bind(p.status, p.id).run();
         }

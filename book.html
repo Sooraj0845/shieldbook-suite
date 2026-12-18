@@ -312,9 +312,12 @@
           }
           var diffSec = Math.max(0, Math.floor((Date.parse(expiresIso) - Date.now()) / 1000));
           if (diffSec <= 0) {
+            activeBooking.paymentStatus = 'expired';
             banner.textContent = '10-minute payment hold expired — please pick an open slot again.';
             document.getElementById('inv-status-pill').textContent = 'HOLD EXPIRED';
             document.getElementById('inv-status-pill').className = 'status-pill pill-open';
+            document.getElementById('utr-input').disabled = true;
+            document.getElementById('btn-save-utr').disabled = true;
             clearInterval(holdTimerId);
             loadSlots();
             return;

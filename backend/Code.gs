@@ -210,10 +210,15 @@ function updateBookingRow(p) {
   }
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Bookings');
   if (!sheet) return { ok: false, error: 'Bookings sheet missing' };
+  expireStaleHolds(sheet);
   var data = sheet.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(p.id)) {
+      var curStatus = String(data[i][12] || '');
       if (p.utrRef) {
+        if (curStatus === 'expired' || curStatus === 'cancelled') {
+          return { ok: false, error: 'This slot hold has expired or been cancelled.' };
+        }
         sheet.getRange(i + 1, 12).setValue(String(p.utrRef).trim());
         sheet.getRange(i + 1, 13).setValue('utr_submitted');
       } else if (p.status) {
